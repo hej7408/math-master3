@@ -189,7 +189,8 @@ window.MD = window.MD || {};
   U.store = {
     load() { try { return JSON.parse(localStorage.getItem(KEY)) || { solved: 0, tries: 0, stars: 0, byStd: {}, byGrade: {}, log: [], diag: null, name: '' }; } catch (e) { return { solved: 0, tries: 0, stars: 0, byStd: {}, byGrade: {}, log: [], diag: null, name: '' }; } },
     save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} },
-    record(std, grade, ok) {
+    record(std, grade, ok, miss) {
+      if (MD.cloud) MD.cloud.add(std, grade, ok, miss);
       const d = U.store.load();
       d.tries++; if (ok) { d.solved++; d.stars++; }
       (std || []).forEach((s) => { const o = (d.byStd[s] = d.byStd[s] || { ok: 0, n: 0 }); o.n++; if (ok) o.ok++; });

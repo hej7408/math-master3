@@ -14,11 +14,15 @@ window.MD = window.MD || {};
       const hint = h('div', { class: 'wb-hint' }, o.placeholder);
       const stage = h('div', { class: 'wb-stage' + (st.grid ? ' grid' : ''), style: { height: o.height + 'px' } }, hint, canvas);
       const ctx = canvas.getContext('2d');
-      let W = 0, H = 0, dpr = 1, marksEl = null;
+      let W = 0, H = 0, dpr = 1, marksEl = null, marked = [], uid = 0;
+      /* 필기 위 표시. 화면 크기가 바뀌면 필기와 함께 옮겨요 */
+      function setMarks(list) { if (marksEl) marksEl.remove(); marked = list || []; marksEl = MD.wb.overlay(marked); if (marksEl) stage.append(marksEl); }
 
       function fit() {
         const r = stage.getBoundingClientRect(); if (!r.width) return;
-        dpr = Math.min(2, window.devicePixelRatio || 1); W = Math.round(r.width); H = Math.round(r.height);
+        dpr = Math.min(2, window.devicePixelRatio || 1); const ow = W, oh = H; W = Math.round(r.width); H = Math.round(r.height);
+        // 태블릿을 돌려 너비가 바뀌어도 글씨가 찌그러지지 않게 (좁아지면 같은 비율로 줄여요)
+        if (ow && oh && (ow !== W || oh !== H) && st.strokes.length) { const k = Math.min(1, W / ow, H / oh); st.strokes.forEach((s) => { s.size *= k; s.pts.forEach((q) => { q[0] = (q[0] * ow * k) / W; q[1] = (q[1] * oh * k) / H; }); }); const fx = (ow * k) / W, fy = (oh * k) / H; if (marksEl) setMarks(marked.map((m) => Object.assign({}, m, { x: m.x * fx, y: m.y * fy, w: m.w * fx, h: m.h * fy }))); o.onResize && o.onResize(fx, fy); }
         canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; redraw();
       }
       function seg(s, a, b) {
@@ -37,11 +41,13 @@ window.MD = window.MD || {};
       canvas.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'pen') st.penSeen = true;
         if (e.pointerType === 'touch' && st.penSeen) return; // 펜을 쓰는 중에는 손바닥(터치) 무시
-        if (e.button > 0) return;
+        const tip = e.pointerType === 'pen' && (e.button === 5 || e.buttons & 32); // 펜 뒤쪽 지우개
+        if (e.button > 0 && !tip) return;
+        if (st.cur) { if (e.pointerType !== 'pen') return; if (st.cur.touch) st.strokes.pop(); st.cur = null; redraw(); } // 두 번째 손가락은 무시, 손바닥이 먼저 닿았으면 지우고 펜으로
         try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 일부 환경에서는 캡처 없이도 그려요 */ }
         e.preventDefault();
-        st.cur = { color: st.color, size: st.size, erase: st.erase, pts: [pos(e)], id: e.pointerId };
-        if (st.erase) st.erases++;
+        st.cur = { color: st.color, size: st.size, erase: st.erase || !!tip, pts: [pos(e)], id: e.pointerId, touch: e.pointerType === 'touch', uid: 'k' + (++uid) };
+        if (st.cur.erase) st.erases++;
         if (marksEl) { marksEl.remove(); marksEl = null; }
         o.onStart && o.onStart();
         st.strokes.push(st.cur); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); dot(st.cur, st.cur.pts[0]); hint.style.display = 'none';
@@ -71,7 +77,7 @@ window.MD = window.MD || {};
       return {
         el, canvas,
         clear() { st.strokes = []; redraw(); },
-        now,
+        now, busy: () => !!st.cur,
         strokes: () => st.strokes,
         size: () => ({ w: W, h: H }),
         /* 풀이 과정 기록: 푼 시간, 8초 넘게 멈춘 횟수, 지운 횟수 (모두 기기 안에서 계산) */
@@ -80,7 +86,7 @@ window.MD = window.MD || {};
           return { sec: a.length ? Math.round((a[a.length - 1][1] - a[0][0]) / 1000) : 0, pauses, erases: st.erases, strokes: st.strokes.filter((x) => !x.erase).length };
         },
         /* AI가 짚어 준 곳을 필기 위에 표시 (다시 쓰기 시작하면 사라져요) */
-        marks(list) { if (marksEl) marksEl.remove(); marksEl = MD.wb.overlay(list); if (marksEl) stage.append(marksEl); },
+        marks: setMarks,
         isEmpty() { return !st.strokes.some((s) => !s.erase); },
         /* 흰 배경 JPEG (AI 판독용). 안내선은 포함하지 않아요. */
         toDataURL(maxW) {

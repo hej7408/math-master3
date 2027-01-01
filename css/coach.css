@@ -44,3 +44,18 @@
 .bz.lower.hand { grid-template-columns: 1fr; } .bz.lower.hand .leftcol { border-right: 0; padding-right: 0; border-bottom: 3px solid #1f2937; padding-bottom: 8px; }
 .modeswitch { display: inline-flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; background: #fff; } .modeswitch button { border: 0; background: transparent; padding: 6px 14px; font-weight: 800; color: var(--muted); } .modeswitch button.on { background: var(--sky); color: #fff; }
 @media (max-width: 860px) { .coach-grid { grid-template-columns: 1fr; } }
+
+/* ---------- 연산판 손글씨 풀이 ---------- */
+.wb-hint { white-space: pre-line; } .wb-stage { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.inkbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; } .inkread { flex: 1 1 220px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; } .inkread small { flex: 1 1 100%; color: var(--muted); font-weight: 700; } .inkbar > .btn { margin-left: auto; }
+.inkline { display: inline-flex; align-items: center; gap: 2px; } .inkline i { font-style: normal; font-size: .78rem; color: var(--muted); font-weight: 800; margin-right: 2px; }
+.inkch { min-width: 32px; height: 40px; border: 0; border-bottom: 3px solid var(--sky); border-radius: 8px 8px 0 0; background: var(--sky-l); font-family: var(--font-h); font-size: 1.3rem; color: var(--ink); padding: 0 6px; } .inkch.dim { border-bottom-style: dashed; border-color: #d9480f; background: #fff4e6; }
+.inkpick { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 5px; padding: 8px; border: 2px solid var(--line); border-radius: 12px; background: #fff; } .inkpick button { min-width: 42px; height: 42px; border: 2px solid #c5d3e6; border-radius: 10px; background: #fff; font-weight: 800; font-size: 1.05rem; color: var(--ink); padding: 0 8px; }
+.inktip { display: none; margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--sky-l); font-weight: 700; } .inktip[data-tone=check] { background: #fff1e0; } .inktip[data-tone=cheer] { background: #e3f7ee; }
+.surface.handy .pc > :not(:first-child) { display: none; } .surface.handy .gcard { width: 68px; height: 68px; font-size: .72rem; } .surface.handy .gcard .gl { display: none; } .surface.handy .hintz { display: none; }
+@media (max-width: 1020px) { .inktip { display: grid; align-items: center; min-height: 58px; line-height: 1.4; } }
+.surface.handy { gap: 4px; min-height: 0; } .surface.handy .bz.cards { min-height: 0; padding: 2px 2px 6px; } .bz.lower.hand .leftcol { display: flex; flex-wrap: wrap; align-items: center; padding-bottom: 6px; }
+@media (pointer: coarse) { .wbtn { min-width: 44px; height: 44px; } .wcolor { width: 40px; height: 40px; } }
+.inkrep { margin-top: 10px; } .inkrep summary { font-weight: 800; cursor: pointer; padding: 6px 0; }
+[hidden] { display: none !important; }
+.surface.handy .wb-mark b { left: 50%; top: 100%; transform: translate(-50%, 2px); width: 18px; height: 18px; font-size: .68rem; line-height: 18px; }

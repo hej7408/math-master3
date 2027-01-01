@@ -108,8 +108,19 @@ window.MD = window.MD || {};
       }
 
       /* ---- 칸에 숫자를 쓰는 동안 ---- */
+      /* 답 줄 살펴보기 (칸 입력·손글씨 공통). got: 자리마다 쓴 글자, st: 지난번에 살펴본 내용 */
+      function digits(c, L, got, st, src) {
+          if (st.okTo == null) st.okTo = L.cols;
+          let from = L.cols - 1; while (from > 0 && got[from - 1]) from--;
+          const bad = firstWrong(L, got), full = got.every((g, i) => g || !L.R[i]), key = got.join(',');
+          if (key === st.seen) return ''; st.seen = key;
+          if (bad >= from) { if (full) { const d = diagnose(c, got.join('')); if (d) { miss(d[0]); say('check', d[1], src); return 'check'; } } miss(placeName(L, bad) + ' 계산'); st.okTo = L.cols; say('check', columnTip(c, L, bad), src); return 'check'; }
+          if (full) { say('cheer', '모든 자리를 채웠어요. [답 확인]을 눌러 봐요!', src); return 'cheer'; }
+          if (from < st.okTo && L.R[from] !== '.') { st.okTo = from; const nx = from - 1; if (nx >= 0 && L.R[nx]) { say('cheer', `${placeName(L, from)}까지 좋아요. ` + (L.R[nx] === '.' ? '이제 소수점을 찍어요.' : `다음은 ${placeName(L, nx)}예요.`), src); return 'cheer'; } }
+          return '';
+      }
       function watch(form, mode) {
-        if (!form || !form.L || form.watched) return; form.watched = true; const c = p.calc, L = form.L; let t = 0, okTo = L.cols, seen = '';
+        if (!form || !form.L || form.watched) return; form.watched = true; const c = p.calc, L = form.L, st = {}; let t = 0, seen = '';
         const vals = (k) => form.ins[k].map((e) => e.value.trim());
         const run = () => {
           if (dead) return;
@@ -119,12 +130,7 @@ window.MD = window.MD || {};
           }
           if (mode !== 5) return;
           const got = vals('R'), last = got[L.cols - 1]; if (!last) return; // 일의 자리(끝자리)를 써야 살펴봐요
-          let from = L.cols - 1; while (from > 0 && got[from - 1]) from--;
-          const bad = firstWrong(L, got), full = got.every((g, i) => g || !L.R[i]), key = got.join(',');
-          if (key === seen) return; seen = key;
-          if (bad >= from) { if (full) { const d = diagnose(c, got.join('')); if (d) { miss(d[0]); return say('check', d[1]); } } miss(placeName(L, bad) + ' 계산'); okTo = L.cols; return say('check', columnTip(c, L, bad)); }
-          if (full) return say('cheer', '모든 자리를 채웠어요. [답 확인]을 눌러 봐요!');
-          if (from < okTo && L.R[from] !== '.') { okTo = from; const nx = from - 1; if (nx >= 0 && L.R[nx]) say('cheer', `${placeName(L, from)}까지 좋아요. ` + (L.R[nx] === '.' ? '이제 소수점을 찍어요.' : `다음은 ${placeName(L, nx)}예요.`)); }
+          digits(c, L, got, st);
         };
         ['A', 'B', 'R'].forEach((k) => form.ins[k].forEach((e) => e.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, MD.fast ? 5 : 800); wake(); })));
       }
@@ -145,11 +151,12 @@ window.MD = window.MD || {};
       function report(B) {
         const by = [1, 2, 3, 4, 5].map((n) => log.filter((l) => l[0] === n).length), L = MD.coach.listen(p, ta.value), lv = (n) => (n === 0 ? 4 : n === 1 ? 3 : n <= 3 ? 2 : 1);
         const said = L.chips.filter((c) => c.on).length, notes = Array.from(new Set(log.map((l) => l[1]).filter(Boolean)));
-        const calcBug = notes.find((n) => /받아올림|큰 수에서|자리 계산|자리 맞춤/.test(n)), c = p.calc;
+        const pr = B.ink ? B.ink.process() : null, calcBug = notes.find((n) => /받아올림|큰 수에서|자리 계산|자리 맞춤|세로식 옮겨/.test(n)), c = p.calc;
         const good = B.demoUsed ? '다음에는 정답 보기 없이 한 단계씩 해 봐요.' : !log.length ? '한 번도 틀리지 않고 차근차근 풀었어요!' : by[0] + by[1] === 0 ? '문제를 정확히 읽고 알맞은 계산을 골랐어요.' : by[2] === 0 ? '식을 한 번에 바르게 세웠어요.' : '틀린 곳을 스스로 고쳐서 끝까지 풀었어요.';
         say('cheer', good + (said < 3 ? ' 어떻게 풀었는지 친구에게 말하듯 설명해 볼까요?' : ''));
         const rub = { understand: lv(by[0] + by[1]), strategy: lv(by[2]), compute: lv(by[3] + by[4]), explain: Math.min(3, said) };
         out.replaceChildren(...[B.demoUsed ? null : h('div', { class: 'bc-rep' }, h('b', null, '내 풀이 돌아보기'), MD.coach.rubricBars(rub), notes.length ? h('p', null, h('b', null, '다시 볼 것: '), notes.slice(0, 3).join(', ')) : null,
+          pr && pr.strokes > 3 ? h('p', null, h('b', null, '풀이 과정: '), `${pr.sec >= 60 ? Math.floor(pr.sec / 60) + '분 ' : ''}${pr.sec % 60}초 동안 썼어요. ` + (pr.erases ? `${pr.erases}번 지우고 고쳤고, ` : '지우지 않고 한 번에 썼고, ') + (pr.pauses ? `${pr.pauses}번 멈춰서 생각했어요.` : '멈추지 않고 이어서 풀었어요.')) : null,
           calcBug && c && c.type === 'col' && c.op !== '×' ? h('a', { class: 'btn y sm', href: `#/place?a=${encodeURIComponent(c.a)}&b=${encodeURIComponent(c.b)}&op=${encodeURIComponent(c.op)}` }, '조작판에서 자리마다 확인하기') : null)].filter(Boolean));
       }
 
@@ -177,7 +184,7 @@ window.MD = window.MD || {};
       const act = () => wake(); ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, act));
       A.ping();
       return {
-        el, say, miss, watch, wrongAnswer, log, said: () => lastSaid, react: (t) => { ta.value = t; react(); }, idle: onIdle,
+        el, say, miss, watch, digits, wrongAnswer, log, said: () => lastSaid, react: (t) => { ta.value = t; react(); }, idle: onIdle,
         /* draw() 때마다: 단계가 바뀌었으면 그 단계의 질문을 건네요 */
         sync(B) { if (B.step === step) return; const prev = step; step = B.step; chipsDraw(); if (prev) out.replaceChildren(); if (step === 6) report(B); else say(prev ? 'cheer' : 'next', (prev ? ['', '그림을 모두 찾았어요. ', '알맞은 계산을 골랐어요. ', '식을 잘 세웠어요. ', '계산할 준비가 됐어요. '][prev] || '' : '') + ASK[step - 1][0]); wake(); },
         destroy() { dead = true; clearTimeout(idleT); clearTimeout(talkT); if (mic.stop) mic.stop(); ['pointerdown', 'keydown'].forEach((t) => document.removeEventListener(t, act)); if ('speechSynthesis' in window) speechSynthesis.cancel(); },

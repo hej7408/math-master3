@@ -47,6 +47,11 @@ js/standards.js       영역·학년군·2015→2022 대응표·분류카드(KIN
 js/problems-*.js      문제 유형(템플릿) — 수와 연산 / 변화와 관계·도형과 측정·자료와 가능성
 js/comp.js            공용 컴포넌트(분수 표기, 세로식 칸, 단계별 입력 …)
 js/boardcoach.js      연산판 코치(단계별 바로 분석, 오류 진단)
+js/cloud.js           우리 반 기록(Supabase 연결, 학생 들어가기, 선생님 현황)
+supabase/setup.sql    데이터베이스 설정(표, 잠금, 함수)
+js/inkboard.js        연산판 손글씨 풀이(읽은 풀이 판단, 피드백, 글자 고치기)
+js/ink.js inknet.js   기기 안 필체 인식(획 나누기, 세로식 읽기) · 신경망 값
+design/ink/           필체 인식 신경망을 학습하고 시험하는 스크립트(가상 글씨 사용)
 js/coach.js ai.js wb.js   AI 코치 · AI 연결 · 화이트보드(필기 기록·재생)
 js/code.js arcade.js  블록코딩 · 미니게임
 vendor/blockly/       블록 편집기 Blockly 13.5.1 (Apache-2.0, LICENSE 포함)
@@ -68,7 +73,9 @@ tests.html            문제 생성기 자체 검증 (브라우저에서 열면 
 
 ## AI 기능 (선택)
 
-연산판 4·5단계의 **✍️ 손글씨 판독**과 **[AI 선생님께 보여주기]** 피드백은 서버와 Claude API(유료)가 필요합니다. 연산판 코치의 바로 분석을 포함한 나머지 기능은 AI 없이 그대로 동작합니다. 설정 방법은 [AI_SETUP.md](AI_SETUP.md) — Netlify 환경변수에 `ANTHROPIC_API_KEY`, `CLASS_CODE` 를 넣으면 됩니다. API 키는 브라우저에 노출되지 않습니다.
+연산판 3~5단계의 **✍️ 손글씨 풀이**는 기기 안 필체 인식으로 동작해서 무료이고 인터넷도 필요 없습니다. 숫자와 `+ − × ÷ =`, 소수점을 읽으며 분수·한글은 읽지 않습니다. 가상 글씨로만 학습했으므로 실제 학생 글씨로 확인해 보세요.
+
+**[AI 선생님께 보여주기]** 피드백과 AI 코치의 손글씨 판독은 서버와 Claude API(유료)가 필요합니다. 연산판 코치의 바로 분석을 포함한 나머지 기능은 AI 없이 그대로 동작합니다. 설정 방법은 [AI_SETUP.md](AI_SETUP.md) — Netlify 환경변수에 `ANTHROPIC_API_KEY`, `CLASS_CODE` 를 넣으면 됩니다. API 키는 브라우저에 노출되지 않습니다.
 
 ## 알아둘 점
 

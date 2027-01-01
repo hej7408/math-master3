@@ -126,3 +126,5 @@ table.map th { background: var(--sky-l); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 @media print { #top, footer, .noprint { display: none !important; } body { background: #fff; } }
+/* ---------- 우리 반 ---------- */
+.cl-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; } .cl-f { display: grid; gap: 4px; font-weight: 700; } .cl-f input { width: 210px; max-width: 100%; min-height: 46px; padding: 8px 12px; border: 2px solid #c5d3e6; border-radius: 12px; font: inherit; } .cl-form select { min-height: 46px; } .cl-form .btn { min-height: 46px; }

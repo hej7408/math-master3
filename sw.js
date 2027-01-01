@@ -1,9 +1,9 @@
 /* 오프라인 사용을 위한 간단한 서비스 워커 (화면은 최신 우선, 나머지 파일은 캐시 우선) */
-const CACHE = 'mathdoctor-3.2.2';
+const CACHE = 'mathdoctor-3.4.0';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
-  './css/base.css?v=3.2.2', './css/board.css?v=3.2.2', './css/place.css?v=3.2.2', './css/lab.css?v=3.2.2', './css/game.css?v=3.2.2', './css/quest.css?v=3.2.2', './css/coach.css?v=3.2.2', './css/marble.css?v=3.2.2', './css/code.css?v=3.2.2', './css/arcade.css?v=3.2.2',
-  ...['standards-data', 'util', 'standards', 'problems-core', 'problems-num', 'problems-other', 'figures', 'comp', 'app', 'quest', 'wb', 'ai', 'coach', 'boardcoach', 'code', 'arcade', 'board', 'place', 'lab', 'game', 'marble', 'sheet', 'diagnose', 'about', 'main'].map((f) => `./js/${f}.js?v=3.2.2`),
+  './css/base.css?v=3.4.0', './css/board.css?v=3.4.0', './css/place.css?v=3.4.0', './css/lab.css?v=3.4.0', './css/game.css?v=3.4.0', './css/quest.css?v=3.4.0', './css/coach.css?v=3.4.0', './css/marble.css?v=3.4.0', './css/code.css?v=3.4.0', './css/arcade.css?v=3.4.0',
+  ...['standards-data', 'util', 'standards', 'problems-core', 'problems-num', 'problems-other', 'figures', 'comp', 'app', 'cloud', 'quest', 'wb', 'inknet', 'ink', 'ai', 'coach', 'boardcoach', 'inkboard', 'code', 'arcade', 'board', 'place', 'lab', 'game', 'marble', 'sheet', 'diagnose', 'about', 'main'].map((f) => `./js/${f}.js?v=3.4.0`),
   ...['boss_data', 'boss_geo', 'boss_num', 'boss_rel', 'doctor_cheer', 'doctor_point', 'doctor_think', 'doctor_wave', 'hero', 'house1', 'house2', 'house3', 'hundred', 'ic_about', 'ic_arcade', 'ic_board', 'ic_coach', 'ic_code', 'ic_diagnose', 'ic_game', 'ic_lab', 'ic_marble', 'ic_place', 'ic_quest', 'ic_sheet', 'ic_std', 'pizza_top', 'star', 'ten', 'unit'].map((f) => `./assets/3d/${f}.webp`),
   './vendor/blockly/blockly.min.js', './vendor/blockly/ko.js', './vendor/blockly/media/sprites.svg',
   './assets/icon-192.png', './assets/icon-512.png', './assets/photos/mascot.jpg',

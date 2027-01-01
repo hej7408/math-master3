@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <script>
   /* 개발 중(localhost)에는 캐시를 피하고, 배포 시에는 고정 버전을 씁니다 */
-  var V = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? Date.now() : '3.2.2';
+  var V = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? Date.now() : '3.4.0';
   ['base', 'board', 'place', 'lab', 'game', 'quest', 'coach', 'marble', 'code', 'arcade'].forEach(function (f) { document.write('<link rel="stylesheet" href="css/' + f + '.css?v=' + V + '">'); });
 </script>
 </head>
@@ -31,10 +31,10 @@
 <main id="app"></main>
 <footer>
   <p>원작: 〈덧셈, 뺄셈 서술형 문제를 알기 쉽게 풀어가는 수학박사 master2.0〉 — 제66회(2019) 경기도교육자료전 수학(초등) 분야 입상작 · 황의준, 김원형</p>
-  <p>2022 개정 교육과정(교육부 고시 제2022-33호) 초등 수학 성취기준 기반 · 이 웹앱은 브라우저에서만 동작하며 학습 기록은 이 기기에만 저장됩니다.</p>
+  <p>2022 개정 교육과정(교육부 고시 제2022-33호) 초등 수학 성취기준 기반 · 학습 기록은 이 기기에 저장되며, [우리 반 들어가기]를 한 경우에만 이름 없이 번호로 학급 기록 서버에도 저장됩니다.</p>
 </footer>
 <script>
-  ['standards-data', 'util', 'standards', 'problems-core', 'problems-num', 'problems-other', 'figures', 'comp', 'app', 'quest', 'wb', 'ai', 'coach', 'boardcoach', 'code', 'arcade', 'board', 'place', 'lab', 'game', 'marble', 'sheet', 'diagnose', 'about', 'main']
+  ['standards-data', 'util', 'standards', 'problems-core', 'problems-num', 'problems-other', 'figures', 'comp', 'app', 'cloud', 'quest', 'wb', 'inknet', 'ink', 'ai', 'coach', 'boardcoach', 'inkboard', 'code', 'arcade', 'board', 'place', 'lab', 'game', 'marble', 'sheet', 'diagnose', 'about', 'main']
     .forEach(function (f) { document.write('<script src="js/' + f + '.js?v=' + V + '"><\/script>'); });
 </script>
 </body>
