@@ -15,7 +15,7 @@
       let G = null, locked = false;
 
       function setup() {
-        wrap.replaceChildren(h('h1', null, '🎲 수학박사 보드게임'), h('p', { class: 'muted' }, '주사위를 굴려 도착 칸의 문제를 풀면 별을 얻어요! 먼저 🏆에 도착하거나, 가장 많은 별을 모으면 승리! 서술형 문제를 ‘놀이’로 일반화해 보세요.'),
+        wrap.replaceChildren(MD.ui.head('game', '수학박사 보드게임'), h('p', { class: 'muted' }, '주사위를 굴려 도착 칸의 문제를 풀면 별을 얻어요! 먼저 🏆에 도착하거나, 가장 많은 별을 모으면 승리! 서술형 문제를 ‘놀이’로 일반화해 보세요.'),
           h('div', { class: 'card gm-setup' },
             h('div', { class: 'row' }, h('b', null, '학년'), MD.ui.gradeChips(cfg.grade, (g) => { cfg.grade = g; setup(); })),
             h('div', { class: 'row' }, h('b', null, '영역'), MD.ui.domainChips(cfg.domain, (d) => { cfg.domain = d; setup(); }, true)),

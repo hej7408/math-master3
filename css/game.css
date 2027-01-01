@@ -37,7 +37,7 @@
 
 /* 진단 */
 .dq { display: grid; gap: 10px; } .dq .opts { display: grid; gap: 8px; } .dq .opt { text-align: left; background: #fff; border: 3px solid var(--line); border-radius: 14px; padding: 10px 14px; font-weight: 700; } .dq .opt:hover { border-color: var(--sky); } .dq .opt.sel { border-color: var(--sky); background: var(--sky-l); }
-.dprog { height: 10px; border-radius: 6px; background: #eadfc6; overflow: hidden; } .dprog i { display: block; height: 100%; background: var(--sky); transition: width .3s; }
+.dprog { height: 10px; border-radius: 6px; background: #dbe5f1; overflow: hidden; } .dprog i { display: block; height: 100%; background: var(--sky); transition: width .3s; }
 .lvl { font-family: var(--font-h); font-size: 4rem; width: 110px; height: 110px; border-radius: 50%; display: grid; place-items: center; color: #fff; box-shadow: var(--shadow); flex: none; }
 
 /* 연구 소개 */

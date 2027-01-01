@@ -23,6 +23,7 @@
     { id: 'c5', t: '문제 5개 맞히기', type: 'correct', goal: 5, r: 15 }, { id: 'c10', t: '문제 10개 맞히기', type: 'correct', goal: 10, r: 25 },
     { id: 'clr', t: '모험 스테이지 1개 깨기', type: 'clear', goal: 1, r: 20 }, { id: 'cmb', t: '3연속 정답 달성', type: 'combo', goal: 3, r: 15 },
     { id: 'brd', t: '연산판 서술형 1문제 완료', type: 'board', goal: 1, r: 15 }, { id: 'plc', t: '조작판으로 계산 1번 완료', type: 'place', goal: 1, r: 15 },
+    { id: 'arc', t: '미니게임 2판 하기', type: 'arcade', goal: 2, r: 15 }, { id: 'cod', t: '블록코딩 1문제 해결', type: 'code', goal: 1, r: 20 },
     { id: 'tmr', t: '타임어택 도전하기', type: 'time', goal: 1, r: 15 },
   ];
   const BADGES = [
@@ -38,6 +39,9 @@
     { id: 'perf', e: '🌟', n: '완벽한 승리', d: '별 3개로 스테이지 클리어', ok: (q) => Object.values(q.stages).some((s) => s >= 3) },
     { id: 'dom4', e: '🌈', n: '4개 영역 탐험', d: '4개 영역 모두 문제 풀기', ok: (q) => Object.keys(q.stat.dom || {}).length >= 4 },
     { id: 'time', e: '⏱️', n: '번개 손', d: '타임어택 10문제 이상', ok: (q) => q.best.time >= 10 },
+    { id: 'code1', e: '🧩', n: '꼬마 코더', d: '블록코딩 첫 문제 해결', ok: (q) => (q.stat.code || 0) >= 1 },
+    { id: 'code8', e: '💻', n: '알고리즘 박사', d: '블록코딩 8문제 해결', ok: (q) => (q.stat.code || 0) >= 8 },
+    { id: 'arc10', e: '🕹️', n: '오락실 단골', d: '미니게임 10판 하기', ok: (q) => (q.stat.arcade || 0) >= 10 },
     { id: 'shop', e: '🛍️', n: '수집가', d: '아이템 6개 모으기', ok: (q) => q.owned.length >= 6 },
     { id: 'lv5', e: '🎖️', n: '레벨 5', d: '레벨 5 달성', ok: (q) => lvOf(q.xp) >= 5 },
   ];
@@ -93,12 +97,14 @@
       const dp = Q.daily.prog;
       if (type === 'combo') dp.combo = Math.max(dp.combo || 0, n); else dp[type] = (dp[type] || 0) + n;
       if (type === 'correct') { Q.stat.correct += n; if (extra && extra.dom) Q.stat.dom[extra.dom] = (Q.stat.dom[extra.dom] || 0) + 1; }
+      if (type === 'code' || type === 'arcade' || type === 'coach') Q.stat[type] = (Q.stat[type] || 0) + n;
       if (type === 'combo') Q.stat.maxCombo = Math.max(Q.stat.maxCombo, n);
       if (type === 'board') { API.addXP(10 + (extra || 0) * 5); API.addCoins(3 + (extra || 0)); U.toast(`🧲 연산판 완료! XP +${10 + (extra || 0) * 5}, 코인 +${3 + (extra || 0)}`, 'ok'); }
       if (type === 'place') { API.addXP(8); API.addCoins(2); }
       save(); badgeCheck();
     },
     state: () => Q,
+    sound: beep, burst: (n) => burst(['⭐', '✨', '🎉'], n),
   });
   function badgeCheck() {
     BADGES.forEach((b) => { if (!Q.badges[b.id] && b.ok(Q)) { Q.badges[b.id] = today(); save(); beep('win'); burst([b.e, '✨'], 20); U.toast(`${b.e} 새 배지! ‘${b.n}’`, 'ok'); } });
@@ -110,7 +116,7 @@
   const item = (id) => ITEMS.find((i) => i.id === id);
   function avatar(big) {
     const bg = item(Q.equip.bg);
-    return h('div', { class: 'av' + (big ? ' big' : ''), style: { background: bg.c }, 'aria-label': '내 캐릭터' }, h('span', { class: 'av-hat' }, item(Q.equip.hat).e), h('span', { class: 'av-body' }, '🧑‍🎓'), h('span', { class: 'av-tool' }, item(Q.equip.tool).e), h('span', { class: 'av-pet' }, item(Q.equip.pet).e));
+    return h('div', { class: 'av' + (big ? ' big' : ''), style: { background: bg.c }, 'aria-label': '내 캐릭터' }, Q.equip.hat === 'hat0' ? null : h('span', { class: 'av-hat' }, item(Q.equip.hat).e), h('img', { class: 'av-body', src: 'assets/3d/doctor_wave.webp', alt: '' }), h('span', { class: 'av-tool' }, item(Q.equip.tool).e), h('span', { class: 'av-pet' }, item(Q.equip.pet).e));
   }
   const xpBar = () => { const { lv, cur, max } = lvInfo(Q.xp); return h('div', { class: 'xp' }, h('div', { class: 'xpb' }, h('i', { style: { width: (cur / max) * 100 + '%' } })), h('small', null, `Lv.${lv} ${LV_TITLE[Math.min(Math.floor((lv - 1) / 2), LV_TITLE.length - 1)]} · ${cur}/${max} XP`)); };
 
@@ -120,6 +126,9 @@
     const st = { i: 0, ok: 0, hearts: o.hearts, combo: 0, maxCombo: 0, tries: 0, left: o.time || 0, over: false, hint: false, p: null, msg: null };
     let timer = null;
     MD.dbgQ = st; // 자동 점검용
+    st.hp = o.boss ? o.count : 0; let fx = '';
+    /* 보스전: 맞히면 공격(3콤보부터 두 배), 두 번 틀리면 보스가 반격 */
+    const arena = () => h('div', { class: 'arena d-' + o.boss + ' ' + fx }, h('div', { class: 'fighter me' }, h('img', { src: `assets/3d/doctor_${fx === 'hit' ? 'cheer' : fx === 'hurt' ? 'think' : 'point'}.webp`, alt: '수학박사' })), fx === 'hit' ? h('b', { class: 'dmg' }, '-' + st.dmg) : null, h('div', { class: 'fighter foe' }, h('div', { class: 'hpb', role: 'img', 'aria-label': `보스 체력 ${st.hp} / ${o.count}` }, h('i', { style: { width: (Math.max(0, st.hp) / o.count) * 100 + '%' } })), h('img', { src: `assets/3d/boss_${o.boss}.webp`, alt: '보스' })));
     const newP = () => { st.p = P.make({ grade: o.grade, domain: o.domain === 'all' ? undefined : o.domain, avoid: st.p && st.p.tpl }); st.tries = 0; st.hint = false; st.msg = null; st.fin = null; };
     const end = (win) => { if (st.over) return; st.over = true; clearInterval(timer); done(st, win); };
     function draw() {
@@ -129,31 +138,31 @@
       const top = h('div', { class: 'qtop' },
         h('b', null, o.title),
         o.hearts ? h('span', { class: 'hearts', 'aria-label': `목숨 ${st.hearts}` }, '❤️'.repeat(st.hearts) + '🖤'.repeat(Math.max(0, o.hearts - st.hearts))) : null,
-        o.count ? h('span', { class: 'pill' }, `${Math.min(st.i + 1, o.count)} / ${o.count}`) : h('span', { class: 'pill' }, `맞힌 문제 ${st.ok}`),
+        o.boss ? h('span', { class: 'pill' }, '보스 체력 ' + Math.max(0, st.hp)) : o.count ? h('span', { class: 'pill' }, `${Math.min(st.i + 1, o.count)} / ${o.count}`) : h('span', { class: 'pill' }, `맞힌 문제 ${st.ok}`),
         o.time ? h('span', { class: 'timer' + (st.left <= 10 ? ' low' : '') }, '⏱️ ' + st.left + '초') : null,
         st.combo >= 2 ? h('span', { class: 'combo' }, `🔥 ${st.combo} 콤보`) : null);
-      box.replaceChildren(top,
+      box.replaceChildren(top, o.boss ? arena() : document.createTextNode(''),
         h('div', { class: 'card qcard' }, h('p', { class: 'ptext' }, C.hlText(p.text, st.hint ? C.findKw(p.text, p.kind) : [])), p.figure ? h('div', { class: 'pfig', html: MD.fig.render(p.figure) }) : null,
           st.hint ? h('div', { class: 'msg' }, `💡 분류카드: ${K.label} — ${K.desc}`) : null, st.hint && p.eq ? h('div', { class: 'msg' }, '💡 식 힌트: ' + p.eq.show.replace(/[0-9]+/g, (m) => m)) : null,
           h('div', { class: 'finwrap' }, st.fin), st.msg ? h('div', { class: 'msg ' + st.msg.k }, st.msg.t) : null,
           h('div', { class: 'row' }, h('button', { class: 'btn', onclick: submit }, '✔ 정답 확인'), h('button', { class: 'btn w', onclick: () => { st.hint = true; draw(); } }, '💡 힌트'), h('button', { class: 'btn w', onclick: skip }, '넘기기'))));
       const first = box.querySelector('.fin'); if (first) first.focus();
     }
-    function advance() { st.i++; if (o.count && st.i >= o.count) return end(true); newP(); draw(); }
-    function skip() { st.combo = 0; if (o.hearts) { st.hearts--; beep('bad'); if (st.hearts <= 0) return end(false); } advance(); }
+    function advance() { st.i++; if (o.boss && st.hp <= 0) return end(true); if (o.count && st.i >= o.count && !o.boss) return end(true); newP(); draw(); fx = ''; }
+    function skip() { st.combo = 0; if (o.hearts) { st.hearts--; fx = 'hurt'; beep('bad'); if (st.hearts <= 0) return end(false); } advance(); }
     function submit() {
       if (st.over) return;
       const p = st.p, inp = st.fin.read(); const empty = p.final.type === 'num' && String(inp.v).trim() === '';
       const r = empty ? { ok: false, msg: '답을 써 보세요.' } : P.checkFinal(p, inp);
       if (r.ok) {
-        st.ok++; st.combo++; st.maxCombo = Math.max(st.maxCombo, st.combo); beep('ok');
+        st.ok++; st.combo++; if (o.boss) { st.dmg = st.combo >= 3 ? 2 : 1; st.hp -= st.dmg; fx = 'hit'; } st.maxCombo = Math.max(st.maxCombo, st.combo); beep('ok');
         const xp = 5 + Math.min(st.combo, 5), coin = 2 + (st.combo >= 3 ? 1 : 0); API.addXP(xp); API.addCoins(coin);
         API.event('correct', 1, { dom: p.domain }); if (st.combo >= 2) API.event('combo', st.combo);
         U.store.record(p.std, p.grade, true);
         U.toast(`+${xp} XP · 🪙+${coin}${st.combo >= 3 ? ' · 🔥콤보!' : ''}`, 'ok'); advance();
       } else {
         st.tries++; st.combo = 0; Q.stat.wrong++; save(); beep('bad');
-        if (st.tries >= 2) { U.store.record(p.std, p.grade, false); st.msg = { t: `정답은 ${p.ansText} 였어요. ${p.explain || ''}`, k: 'bad' }; if (o.hearts) { st.hearts--; if (st.hearts <= 0) return end(false); } setTimeout(() => { if (!st.over) advance(); }, 1800); }
+        if (st.tries >= 2) { U.store.record(p.std, p.grade, false); st.msg = { t: `정답은 ${p.ansText} 였어요. ${p.explain || ''}`, k: 'bad' }; if (o.hearts) { st.hearts--; fx = 'hurt'; if (st.hearts <= 0) return end(false); } setTimeout(() => { if (!st.over) advance(); }, 1800); }
         else st.msg = { t: r.msg + (o.hearts ? ' (한 번 더 도전!)' : ''), k: 'bad' };
         draw();
       }
@@ -174,7 +183,7 @@
       function go(v) { if (stop) { stop(); stop = null; } view = v; draw(); }
       function draw() {
         const body = h('div');
-        wrap.replaceChildren(h('div', { class: 'row' }, h('h1', { style: { margin: 0 } }, '🏆 수학박사 모험'), h('span', { class: 'grow' }), stats()), nav(), body);
+        wrap.replaceChildren(MD.ui.head('quest', '수학박사 모험', null, stats()), nav(), body);
         ({ home, map, time, shop, badges }[view] || home)(body);
       }
 
@@ -195,14 +204,14 @@
       function map(b) {
         b.append(h('div', { class: 'row' }, h('b', null, '학년'), MD.ui.gradeChips(grade, (g) => { grade = g; MD.state.grade = g; MD.saveState(); draw(); })), h('p', { class: 'muted' }, '각 영역의 섬에서 스테이지를 차례로 깨요. 5번째는 👹 보스! (목숨 ❤️ 3개)'));
         const isl = h('div', { class: 'islands' });
-        const BOSS = { num: '🐉', rel: '🦑', geo: '🗿', data: '🦖' };
+        const BOSS = Object.fromEntries(['num', 'rel', 'geo', 'data'].map((k) => [k, () => h('img', { src: `assets/3d/boss_${k}.webp`, alt: '보스' })]));
         Object.values(S.DOMAINS).forEach((d) => {
           const nodes = h('div', { class: 'path' });
           let prevOk = true;
           for (let n = 1; n <= 5; n++) {
             const key = `${grade}-${d.id}-${n}`, stars = Q.stages[key] || 0, open = prevOk, boss = n === 5;
             nodes.append(h('button', { class: 'node' + (stars ? ' clr' : '') + (open ? '' : ' lock') + (boss ? ' boss' : ''), disabled: !open || null, style: { '--c': d.color, marginLeft: [0, 28, 8, 34, 14][n - 1] + 'px' }, 'aria-label': `${d.name} ${n}번 스테이지${stars ? ' 별 ' + stars + '개' : ''}`, onclick: () => playStage(d, n, key) },
-              h('span', { class: 'ne' }, boss ? BOSS[d.id] : open ? String(n) : '🔒'), h('small', null, stars ? '⭐'.repeat(stars) : boss ? '보스' : open ? '도전' : '')));
+              h('span', { class: 'ne' }, boss ? BOSS[d.id]() : open ? String(n) : '🔒'), h('small', null, stars ? '⭐'.repeat(stars) : boss ? '보스' : open ? '도전' : '')));
             prevOk = prevOk && stars > 0;
           }
           isl.append(h('div', { class: 'card island', style: { borderColor: d.color } }, h('h3', { style: { color: d.color } }, d.icon + ' ' + d.name + ' 섬'), nodes));
@@ -210,15 +219,15 @@
         b.append(isl);
       }
       function playStage(d, n, key) {
-        const boss = n === 5, cfg = { title: `${d.icon} ${d.name} ${boss ? '보스전' : n + '번'}`, count: boss ? 8 : 5, hearts: boss ? 3 : 0, grade, domain: d.id };
+        const boss = n === 5, cfg = { title: `${d.icon} ${d.name} ${boss ? '보스전' : n + '번'}`, count: boss ? 8 : 5, hearts: boss ? 3 : 0, boss: boss ? d.id : null, grade, domain: d.id };
         const body = h('div'); wrap.replaceChildren(h('div', { class: 'row' }, h('button', { class: 'btn w sm', onclick: () => go('map') }, '← 그만두기'), stats()), body);
         stop = runSession(body, cfg, (st, win) => {
-          const need = boss ? 6 : 3, ok = st.ok >= need && win, stars = ok ? (st.ok >= cfg.count ? 3 : st.ok >= cfg.count - 1 ? 2 : 1) : 0;
+          const need = 3, ok = boss ? win : st.ok >= need && win, stars = ok ? (boss ? st.hearts : st.ok >= cfg.count ? 3 : st.ok >= cfg.count - 1 ? 2 : 1) : 0;
           let first = false; if (ok) { first = !Q.stages[key]; Q.stages[key] = Math.max(Q.stages[key] || 0, stars); API.event('clear', 1); const xp = 15 * stars + (first ? 20 : 0), co = 8 * stars + (first ? 10 : 0) + (boss ? 20 : 0); API.addXP(xp); API.addCoins(co); save(); badgeCheck(); beep('win'); burst(['🎉', '⭐', '🪙', '✨'], 36); body.replaceChildren(result(true, st, cfg, stars, xp, co)); }
           else { beep('bad'); body.replaceChildren(result(false, st, cfg, 0, 0, 0)); }
           function result(w, st2, c, s, xp, co) {
-            return h('div', { class: 'card result' }, h('div', { class: 'big' }, w ? (boss ? '👑' : '🎉') : '💪'), h('h2', null, w ? (boss ? '보스를 물리쳤어요!' : '스테이지 클리어!') : '아쉬워요, 다시 도전!'),
-              h('div', { class: 'stars' }, w ? '⭐'.repeat(s) + '☆'.repeat(3 - s) : ''), h('p', null, `맞힌 문제 ${st2.ok} / ${c.count} · 최고 콤보 ${st2.maxCombo}`), w ? h('p', { class: 'bigeq' }, `XP +${xp}   🪙 +${co}`) : h('p', { class: 'muted' }, `통과하려면 ${need}문제를 맞혀야 해요.`),
+            return h('div', { class: 'card result' }, h('img', { class: 'ar-res', src: `assets/3d/doctor_${w ? 'cheer' : 'think'}.webp`, alt: '' }), h('h2', null, w ? (boss ? '보스를 물리쳤어요!' : '스테이지 클리어!') : '아쉬워요, 다시 도전!'),
+              h('div', { class: 'stars' }, w ? '⭐'.repeat(s) + '☆'.repeat(3 - s) : ''), h('p', null, (boss ? `맞힌 문제 ${st2.ok}개` : `맞힌 문제 ${st2.ok} / ${c.count}`) + ` · 최고 콤보 ${st2.maxCombo}`), w ? h('p', { class: 'bigeq' }, `XP +${xp}   🪙 +${co}`) : h('p', { class: 'muted' }, boss ? '하트가 없어지기 전에 보스의 체력을 0으로 만들어요. 3콤보부터 두 배로 공격해요!' : `통과하려면 ${need}문제를 맞혀야 해요.`),
               h('div', { class: 'row', style: { justifyContent: 'center' } }, h('button', { class: 'btn', onclick: () => playStage(d, n, key) }, '🔁 다시'), n < 5 && w ? h('button', { class: 'btn y', onclick: () => playStage(d, n + 1, `${grade}-${d.id}-${n + 1}`) }, '다음 스테이지 ▶') : null, h('button', { class: 'btn w', onclick: () => go('map') }, '🗺️ 지도로')));
           }
         });

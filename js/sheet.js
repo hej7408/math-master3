@@ -6,7 +6,7 @@
     render(root, params) {
       const o = { grade: +params.grade || MD.state.grade || 2, domain: params.domain || MD.state.domain || 'all', std: 'all', count: 6, seed: +params.seed || U.int(1, 99999), key: true, boxes: true };
       const ctl = h('div', { class: 'card sheet-ctl noprint' }), out = h('div', { class: 'sheet-print' });
-      root.append(h('h1', { class: 'noprint' }, '🖨️ 활동지 만들기'), ctl, out);
+      root.append(h('div', { class: 'noprint' }, MD.ui.head('sheet', '활동지 만들기')), ctl, out);
 
       function build() {
         U.seed(o.seed);

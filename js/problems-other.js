@@ -230,7 +230,7 @@
     const top = g === 1 ? 9 : 15; let v; do { v = U.sample(U.range(2, top), 3); } while (new Set(v).size < 3);
     const sum = ri(0, 1), mx = Math.max(...v), mn = Math.min(...v), imx = v.indexOf(mx), imn = v.indexOf(mn), tot = v[0] + v[1] + v[2], what = baseSet === sets[2] ? '좋아하는 놀이' : '좋아하는 것';
     const desc = set.map((s, i) => `${s[0]} ${v[i]}명`).join(', ');
-    return { kind: sum ? 'data_sum' : 'data_diff', text: `우리 반 친구들이 ${what}을 조사하여 표로 나타냈습니다. ${desc}입니다. ${sum ? '조사에 참여한 학생은 모두 몇 명일까요?' : `가장 많은 학생이 좋아하는 것과 가장 적은 학생이 좋아하는 것의 차는 몇 명일까요?`}`,
+    return { kind: sum ? 'data_sum' : 'data_diff', text: `우리 반 친구들이 ${U.josa(what, "을/를")} 조사하여 표로 나타냈습니다. ${desc}입니다. ${sum ? '조사에 참여한 학생은 모두 몇 명일까요?' : `가장 많은 학생이 좋아하는 것과 가장 적은 학생이 좋아하는 것의 차는 몇 명일까요?`}`,
       cards: set.map((s, i) => mcard(s[1], s[0], v[i], '명', 'icons')), figure: { type: 'table', head: ['종류', '학생 수(명)'], rows: set.map((s, i) => [s[1] + ' ' + s[0], v[i]]) },
       eq: sum ? { tokens: [S(v[0]), '+', S(v[1]), '+', S(v[2])] } : { tokens: [S(mx), '−', S(mn)], tray: v.map(S) }, calc: sum ? { type: 'steps' } : { type: 'col', op: '−', a: S(mx), b: S(mn) },
       prep: sum ? [{ q: `${v[0]} + ${v[1]} = □`, ans: S(v[0] + v[1]) }] : undefined, final: { type: 'num', ans: S(sum ? tot : mx - mn), unit: '명' }, sentence: '답은 {a}입니다.', explain: sum ? '표의 수를 모두 더해요.' : '가장 큰 수에서 가장 작은 수를 빼요.' };

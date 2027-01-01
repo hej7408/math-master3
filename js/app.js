@@ -11,8 +11,9 @@ window.MD = window.MD || {};
 
   MD.pages = {};
   const NAV = [
-    ['home', '🏠 홈'], ['quest', '🏆 모험'], ['board', '🧲 연산판'], ['place', '🔢 조작판'], ['lab', '🧪 놀이터'], ['game', '🎲 보드게임'],
-    ['sheet', '🖨️ 활동지'], ['std', '📘 성취기준'], ['diagnose', '🩺 진단'], ['about', '📖 연구 소개'],
+    ['배우기', [['board', '연산판', '서술형 문제를 6단계로'], ['place', '조작판', '받아올림·받아내림'], ['code', '블록코딩', '블록으로 풀이 만들기'], ['coach', 'AI 풀이 코치', '필기하고 말로 설명'], ['lab', '조작 놀이터', '분수·시계·그래프 11가지']]],
+    ['놀이', [['quest', '수학박사 모험', '레벨·보스전·꾸미기'], ['arcade', '미니게임 오락실', '1분 게임 5가지'], ['marble', '수학 마블', '땅 사고 건물 올리기'], ['game', '보드게임', '둘이서 주사위 대결']]],
+    ['선생님', [['sheet', '활동지 만들기', '인쇄용·정답지'], ['std', '성취기준', '2022 개정 연결표'], ['diagnose', '수준 진단', 'A~D 단계 추천'], ['about', '연구 소개', '원작과 3.0']]],
   ];
 
   /* 표준 ↔ 도구 연결 */
@@ -52,13 +53,17 @@ window.MD = window.MD || {};
     const root = document.getElementById('app');
     root.replaceChildren();
     document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.p === path));
+    document.querySelectorAll('#nav .ng').forEach((g) => { g.open = false; g.classList.toggle('on', !!g.querySelector('a.on')); });
     window.scrollTo(0, 0);
     cleanup = page.render(root, params) || null;
     document.title = (page.title ? page.title + ' · ' : '') + '수학박사 master 3.0';
   }
   MD.start = function () {
     const nav = document.getElementById('nav');
-    NAV.forEach(([p, t]) => nav.append(h('a', { href: '#/' + p, 'data-p': p }, t)));
+    nav.append(h('a', { class: 'nhome', href: '#/home', 'data-p': 'home' }, '홈'), ...NAV.map(([t, items]) => h('details', { class: 'ng' }, h('summary', null, t), h('div', { class: 'npop' }, items.map(([p, n, d]) => h('a', { href: '#/' + p, 'data-p': p }, h('img', { src: `assets/3d/ic_${p}.webp`, alt: '' }), h('span', null, h('b', null, n), h('small', null, d))))))));
+    nav.querySelectorAll('.ng').forEach((g) => g.addEventListener('toggle', () => { if (g.open) nav.querySelectorAll('.ng').forEach((o) => { if (o !== g) o.open = false; }); }));
+    document.addEventListener('click', (e) => { if (!e.target.closest('#nav .ng summary')) nav.querySelectorAll('.ng').forEach((g) => (g.open = false)); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') nav.querySelectorAll('.ng').forEach((g) => (g.open = false)); });
     const tg = document.getElementById('teacherTgl');
     tg.checked = !!st.teacher; document.body.classList.toggle('teacher', !!st.teacher);
     tg.addEventListener('change', () => { st.teacher = tg.checked; document.body.classList.toggle('teacher', st.teacher); MD.saveState(); route(); });
@@ -68,6 +73,8 @@ window.MD = window.MD || {};
 
   /* ---------- 공통 선택 UI ---------- */
   MD.ui = {
+    /* 쪽 머리: 3D 아이콘 + 제목 + 한 줄 설명 */
+    head(ic, title, desc, extra) { return h('div', { class: 'phead' }, h('img', { src: `assets/3d/ic_${ic}.webp`, alt: '' }), h('div', { class: 'grow' }, h('h1', null, title), desc ? h('p', null, desc) : null), extra || null); },
     gradeChips(cur, on) {
       const w = h('div', { class: 'grades', role: 'group', 'aria-label': '학년 선택' });
       for (let g = 1; g <= 6; g++) w.append(h('button', { class: 'gchip' + (g === cur ? ' on' : ''), style: { '--c': S.GRADE_COLOR[g] }, 'aria-pressed': g === cur, title: g + '학년', onclick: () => on(g) }, String(g)));
@@ -88,42 +95,33 @@ window.MD = window.MD || {};
     render(root) {
       const P = MD.problems, cov = P.coverage(), covered = Object.keys(cov).length;
       const hero = h('section', { class: 'hero' });
-      const left = h('div', null,
-        h('h1', null, '수학박사 master 3.0'),
-        h('p', null, '글로 된 서술형 문제를 ', h('b', null, '그림 → 분류 → 식 → 세로식 → 답'), '의 6단계로 눈에 보이게 풀어 가는 수학교구. 2019 경기도교육자료전 수상작 실물 교구를 2022 개정 교육과정 초등 수학 1~6학년 전 영역으로 확장한 웹앱입니다.'),
-        h('div', { class: 'tags' }, h('span', null, '2022 개정 성취기준'), h('span', null, '1~6학년 · 4개 영역'), h('span', null, '실물 교구 → 웹 조작')),
-      );
+      const left = h('div', { class: 'hero-l' },
+        h('h1', null, '서술형 문제,', h('br'), '눈으로 보면 쉬워요'),
+        h('p', null, '그림을 붙이고, 식을 세우고, 말로 설명하며 풀어 가는 초등 1~6학년 수학 교구 ‘수학박사 master 3.0’이에요.'));
       const pick = h('div', { class: 'pick' });
       const redraw = () => {
         pick.replaceChildren(
-          h('h3', null, '① 학년을 고르세요'), MD.ui.gradeChips(st.grade, (g) => { st.grade = g; MD.saveState(); redraw(); }),
-          h('h3', { style: { marginTop: '12px' } }, '② 영역을 고르세요'), MD.ui.domainChips(st.domain, (d) => { st.domain = d; MD.saveState(); redraw(); }, true),
+          h('h3', null, '몇 학년인가요?'), MD.ui.gradeChips(st.grade, (g) => { st.grade = g; MD.saveState(); redraw(); }),
+          h('h3', { style: { marginTop: '12px' } }, '무엇을 풀까요?'), MD.ui.domainChips(st.domain, (d) => { st.domain = d; MD.saveState(); redraw(); }, true),
           h('div', { class: 'row', style: { marginTop: '14px' } },
-            h('a', { class: 'btn', href: `#/board?grade=${st.grade}&domain=${st.domain}` }, '🧲 연산판으로 풀기'),
-            h('a', { class: 'btn y', href: `#/place?grade=${st.grade}` }, '🔢 조작판으로 계산하기'),
-            h('a', { class: 'btn w', href: '#/lab' }, '🧪 놀이터'),
+            h('a', { class: 'btn', href: `#/board?grade=${st.grade}&domain=${st.domain}` }, '연산판으로 풀기'),
+            h('a', { class: 'btn y', href: '#/quest' }, '모험 떠나기'),
+            h('a', { class: 'btn w', href: '#/code' }, '블록으로 코딩하기'),
           ),
         );
       };
       redraw();
       left.append(pick);
-      hero.append(left, h('img', { class: 'mascot', src: 'assets/photos/mascot.jpg', alt: '수학박사 마스코트' }));
+      hero.append(left, h('img', { class: 'hero-img', src: 'assets/3d/hero.webp', width: 1200, height: 900, alt: '연산판을 가리키는 수학박사와 여러 수학 교구' }));
       root.append(hero);
 
       /* 교구 소개 */
-      const tools = [
-        ['mascot', '🏆 수학박사 모험 (게임)', '캐릭터를 꾸미고 모험 지도의 스테이지·보스를 깨요! 레벨업, 코인, 연속 출석, 배지, 60초 타임어택까지.', ['레벨·코인', '보스전', '타임어택'], 'quest'],
-        ['board-all', '🧲 연산판', '서술형 문제를 읽고 그림카드를 붙이고 분류카드로 계산을 고른 뒤 숫자자석으로 식을 세우고 세로식으로 답을 구해요.', ['6단계', '전 학년', '4개 영역'], 'board'],
-        ['place-all', '🔢 조작판', '숫자카드를 넘기고 받아올림·받아내림 스티커를 붙이며 자릿값을 눈으로 확인해요. 소수·큰 수까지!', ['받아올림', '받아내림', '수 모형'], 'place'],
-        ['frame', '🧪 조작 놀이터', '곱셈 배열판, 분수판, 소수 모형, 시계, 각도기, 넓이판, 그래프·평균, 가능성, 비율, 규칙 — 11가지 확장 교구.', ['11개 모듈', '2022 전 영역'], 'lab'],
-        ['boardgame', '🎲 수학박사 보드게임', '주사위를 굴려 문제 칸에 멈추면 서술형 문제에 도전! 친구와 번갈아 하며 일반화까지.', ['2인 대결', '문제 칸'], 'game'],
-        ['graphic', '🖨️ 활동지 만들기', '학년·영역·성취기준을 골라 연산판 6단계 칸이 있는 인쇄용 활동지를 만들어요. 정답지 포함.', ['인쇄', '정답지'], 'sheet'],
-        ['kids3', '🩺 수준 진단 (A~D)', '짧은 진단으로 보고서의 A~D 성취수준을 확인하고 어떤 교구부터 쓸지 추천받아요.', ['부진학생 지도', '추천 경로'], 'diagnose'],
-      ];
-      root.append(h('section', { class: 'sec' }, h('h2', null, '교구 한눈에 보기'),
-        h('div', { class: 'tools' }, tools.map(([img, t, d, tags, to]) => h('a', { class: 'card tool', href: '#/' + to },
-          h('div', { class: 'ph', style: { backgroundImage: `url(assets/photos/${img}.jpg)` } }), h('div', { class: 'tx' }, h('h3', null, t), h('p', { class: 'muted', style: { margin: 0, fontSize: '.92rem' } }, d), h('div', { class: 'meta' }, tags.map((x) => h('span', { class: 'pill' }, x))))))))
-      );
+      const INFO = {
+        board: '문제를 읽고 그림카드 → 분류카드 → 식 → 세로식 → 답 순서로 풀어요. 세로식은 손글씨로도 쓸 수 있어요.', place: '숫자카드를 넘기고 ①·⑩ 스티커를 붙이며 자릿값을 눈으로 확인해요.', code: '엔트리·스크래치처럼 블록을 끼워 풀이를 만들고, 다른 수로도 되는지 시험해요.', coach: '손으로 풀고 말로 설명하면 푸는 동안 바로 살펴봐 줘요. 풀이를 다시 재생할 수도 있어요.', lab: '분수판, 시계, 각도기, 넓이판, 그래프 등 11가지 조작 교구예요.',
+        quest: '스테이지와 보스를 깨며 레벨을 올리고 캐릭터를 꾸며요.', arcade: '키워드 탐정, 받아올림 공장, 분수 피자 가게, 수직선 양궁, 별똥별 계산.', marble: '문제를 풀어 땅을 사고 건물을 올려요. 2~4명이 함께해요.', game: '주사위를 굴려 문제 칸에 도전하는 2인 대결이에요.',
+        sheet: '연산판 6단계 칸이 있는 활동지를 정답지와 함께 인쇄해요.', std: '2022 개정 초등 수학 성취기준과 문제 연결 현황이에요.', diagnose: '짧은 진단으로 A~D 단계를 확인하고 교구를 추천받아요.', about: '2019년 원작 교구와 3.0에서 달라진 점이에요.',
+      };
+      NAV.forEach(([t, items], i) => root.append(h('section', { class: 'sec' }, h('h2', null, ['배우기', '놀면서 익히기', '선생님을 위한 도구'][i]), h('div', { class: 'tools t' + i }, items.map(([p, n]) => h('a', { class: 'card tool', href: '#/' + p }, h('img', { src: `assets/3d/ic_${p}.webp`, alt: '', loading: 'lazy' }), h('div', { class: 'tx' }, h('h3', null, n), h('p', null, INFO[p]))))))));
 
       /* MASTER KEY */
       root.append(h('section', { class: 'sec' }, h('h2', null, '서술형 문제를 푸는 MASTER KEY'),
@@ -166,7 +164,7 @@ window.MD = window.MD || {};
     render(root, params) {
       let band = +params.band || S.bandOf(st.grade), domain = params.domain || 'all', q = '', onlyApp = false, tab = params.tab || 'list';
       const body = h('div');
-      const head = h('div', { class: 'row', style: { marginBottom: '10px' } }, h('h1', { style: { margin: 0 } }, '2022 개정 성취기준'));
+      const head = h('div', { class: 'row', style: { marginBottom: '10px' } }, MD.ui.head('std', '2022 개정 성취기준', '학년군과 영역별 성취기준에서 바로 문제와 교구로 갈 수 있어요.'));
       const tabs = h('div', { class: 'tabsmall' });
       const cov = MD.problems.coverage(), prog = U.store.load().byStd;
       const draw = () => {

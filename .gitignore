@@ -1,3 +1,6 @@
 .claude/
 *.log
 Thumbs.db
+node_modules/
+.netlify/
+.env

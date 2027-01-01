@@ -155,6 +155,7 @@ window.MD = window.MD || {};
       p.eq.show = p.eq.tokens.join(' ');
       p.eq.val = U.evalTokens(p.eq.tokens);
     }
+    ['text', 'explain', 'sentenceDone'].forEach((k) => { p[k] = U.fixJosa(p[k]); });
     return p;
   }
 

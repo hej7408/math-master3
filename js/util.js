@@ -44,6 +44,9 @@ window.MD = window.MD || {};
     return word + j;
   };
   U.J = U.josa;
+  /* 수 바로 뒤의 조사를 읽는 소리에 맞게 고쳐요: 26를 → 26을, 48가 → 48이 (분수는 분자를 읽으므로 그대로 둬요) */
+  const PAIR = { 을: '을/를', 를: '을/를', 이: '이/가', 가: '이/가', 은: '은/는', 는: '은/는', 과: '과/와', 와: '과/와' };
+  U.fixJosa = (t) => (typeof t === 'string' ? t.replace(/(^|[^\d./])(\d+(?:\.\d+)?)([을를이가은는과와])(?=[\s,.?!]|$)/g, (m, a, n, j) => a + U.josa(n, PAIR[j])) : t);
 
   U.range = (a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(i); return r; };
   U.gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a; };

@@ -30,11 +30,14 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
       /* ---------- 문제 생성 ---------- */
       function newProblem(keepTpl) {
         timers.splice(0).forEach(clearTimeout);
+        if (B && B.wb) B.wb.destroy();
+        if (B && B.coach) B.coach.destroy();
         const opts = { grade, domain: domain === 'all' ? undefined : domain, std: std === 'all' ? undefined : std };
         if (keepTpl && B) opts.tpl = B.p.tpl; else if (B) opts.avoid = B.p.tpl;
         const p = P.make(opts);
-        B = { p, step: 1, view: 1, placed: [], kindOk: false, kindPick: null, tokens: [], preDone: !(p.pre && p.pre.length), eqDone: !p.eq, calcDone: false, finalDone: false, wrong: 0, hints: 0, demoUsed: false, tray: U.shuffle(p.cards.concat(p.decoys)), msg: null, notes: [], form: null, formMode: null, fills: {}, glow: null, hintKw: false, done: false };
+        B = { p, step: 1, view: 1, placed: [], kindOk: false, kindPick: null, tokens: [], preDone: !(p.pre && p.pre.length), eqDone: !p.eq, calcDone: false, finalDone: false, wrong: 0, hints: 0, demoUsed: false, tray: U.shuffle(p.cards.concat(p.decoys)), msg: null, notes: [], hand: false, wb: null, readRes: null, reading: false, readFail: 0, form: null, formMode: null, fills: {}, glow: null, hintKw: false, done: false };
         if (!p.eq) B.msgEq = true;
+        const me = B; B.coach = MD.boardCoach.create({ p, state: () => me, wb: () => (me.wb && !me.wb.isEmpty() ? me.wb : null), getImage: () => (me.wb && !me.wb.isEmpty() ? me.wb.toDataURL() : null), getTyped: typedText });
         draw();
       }
 
@@ -56,10 +59,12 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
       /* ---------- 그리기 ---------- */
       function draw() {
         const p = B.p;
-        const left = h('div', { class: 'bd-left' }, problemCard(), strip(), panel());
+        const left = h('div', { class: 'bd-left' }, problemCard(), strip(), B.coach.el, panel());
         main.replaceChildren(left, h('div', { class: 'bd-right' }, boardFrame()));
+        B.coach.sync(B); const m = B.msg; if (m && m !== B.saidMsg) { B.saidMsg = m; B.coach.say(m.kind === 'ok' ? 'cheer' : m.kind === 'bad' ? 'check' : 'next', m.text, m.src); }
       }
-      const say = (text, kind) => { B.msg = text ? { text, kind: kind || '' } : null; };
+      const say = (text, kind) => { B.msg = text ? { text, kind: kind || '' } : null; }; // 코치 말풍선으로 보여 줘요
+      const miss = (note) => { B.wrong++; B.coach.miss(note); };
 
       function problemCard() {
         const p = B.p, d = S.DOMAINS[p.domain];
@@ -86,7 +91,7 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
         B.placed.forEach((id) => { const c = p.cards.find((x) => x.id === id); cards.append(h('div', { class: 'pc pop' }, C.gcard(c, p.grade, { cls: 'placed' }), C.visEl(c, { max: maxBar }))); });
         if (!B.placed.length) cards.append(h('div', { class: 'hintz' }, '① 그림카드를 이곳에 붙여요'));
         surf.append(cards);
-        const lower = h('div', { class: 'bz lower' });
+        const lower = h('div', { class: 'bz lower' + (handActive() ? ' hand' : '') });
         const left = h('div', { class: 'bz leftcol' });
         if (B.kindOk) { const K = S.KINDS[p.kind]; left.append(h('div', { class: 'kbadge', style: { '--kc': K.color } }, h('span', { class: 'ksym' }, K.sym), h('span', null, K.label))); }
         const toks = B.eqDone ? (p.eq ? p.eq.tokens : []) : B.tokens;
@@ -94,19 +99,67 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
         if (B.notes.length) left.append(h('ul', { class: 'notes' }, B.notes.map((n) => h('li', null, n))));
         lower.append(left);
         const right = h('div', { class: 'bz rightcol' });
-        const form = ensureForm();
-        if (form) right.append(form.el);
+        const hand = handActive();
+        const form = hand ? null : ensureForm();
+        if (hand) right.append(handBox());
+        else if (form) right.append(form.el);
         else if (B.step >= 5 && B.finalDone) right.append(h('div', { class: 'bigans' }, p.ansText));
         lower.append(right);
         surf.append(lower);
         return h('div', { class: 'frame' }, h('div', { class: 'hinge' }), surf, h('div', { class: 'frame-foot' }, h('span', null, '🧲 연산판'), h('span', { class: 'muted' }, '서술형 문제를 눈으로 풀어요')));
       }
       function formKind() { return B.p.calc && (B.p.calc.type === 'col' || B.p.calc.type === 'units') ? B.p.calc.type : null; }
+
+      /* ---------- ✍️ 손글씨 모드 (화이트보드 + AI 판독) ---------- */
+      const canHand = (step) => (step === 4 ? B.p.calc && B.p.calc.type === 'col' : step === 5 ? B.p.final.type === 'num' : false);
+      const handActive = () => !!(B.hand && (B.step === 4 || B.step === 5) && canHand(B.step));
+      function handBox() {
+        if (!B.wb) { B.wb = MD.wb.create({ height: 300, grid: true, placeholder: B.step === 4 ? '두 수를 세로식으로 써 보세요 ✍️' : '계산하고 답을 써 보세요 ✍️' }); }
+        setTimeout(() => B.wb && B.wb.refit(), 30);
+        return h('div', { class: 'hand-wrap' }, B.wb.el, B.readRes ? readChip(B.readRes) : h('div', { class: 'readchip muted' }, '쓴 다음 [🔍 AI가 읽고 확인]을 눌러요.'));
+      }
+      const readChip = (r) => h('div', { class: 'readchip' }, h('small', { class: 'muted' }, 'AI가 읽은 내 글씨' + (r.mock ? ' (시연용)' : '')), h('span', { class: 'rl' }, r.lines && r.lines.length ? r.lines.join('  /  ') : '(읽지 못했어요)'), r.answer ? h('span', null, '답: ', h('b', null, r.answer + (r.unit || ''))) : null);
+      function modeSwitch() {
+        const set = (v) => { B.hand = v; B.readRes = null; say(null); draw(); };
+        return h('div', { class: 'modeswitch', role: 'group', 'aria-label': '쓰는 방법' }, h('button', { class: B.hand ? '' : 'on', onclick: () => set(false) }, '⌨️ 칸에 쓰기'), h('button', { class: B.hand ? 'on' : '', onclick: () => set(true) }, '✍️ 손글씨'));
+      }
+      const nums = (r) => { let n = (r.numbers || []).filter((x) => /\d/.test(x)); if (n.length < 2) n = (r.lines || []).map((l) => (String(l).match(/\d+(?:\.\d+)?/) || [])[0]).filter(Boolean); return n; };
+      const sameNum = (a, b) => { const x = F.parse(String(a).replace(/[^0-9./]/g, '')), y = F.parse(String(b)); return !!(x && y && F.eq(x, y)); };
+      async function readHand(stepNo) {
+        if (B.reading) return;
+        const A = MD.ai;
+        if (!B.wb || B.wb.isEmpty()) { say('먼저 화이트보드에 손으로 써 주세요.', 'bad'); return draw(); }
+        if (A.cfg.consent !== 2) { say('아래 안내를 읽고 ‘알겠어요’를 체크한 뒤 다시 눌러 주세요.', 'bad'); return draw(); }
+        if (!A.ready()) { await A.ping(); if (!A.ready()) { say('AI 연결이 아직 안 되었어요. 선생님께 설정을 부탁하거나 [⌨️ 칸에 쓰기]로 바꿔 보세요.', 'bad'); return draw(); } }
+        B.reading = true; say('🔍 AI가 손글씨를 읽고 있어요…'); draw();
+        const c = B.p.calc, truth = stepNo === 4 ? { lines: [c.a, c.op + ' ' + c.b], op: c.op, numbers: [c.a, c.b] } : { lines: [c.a || '', c.b ? c.op + ' ' + c.b : '', B.p.final.ans].filter(Boolean), op: c.op, numbers: c.a ? [c.a, c.b] : [], answer: B.p.final.ans };
+        try {
+          const r = await A.read(B.wb.toDataURL(), truth); B.readRes = r; B.readFail = B.readFail || 0;
+          if (!r.legible) { say('글씨를 읽기 어려웠어요. 조금 크고 또박또박 다시 써 줄래요?', 'bad'); }
+          else if (stepNo === 4) {
+            const n = nums(r), opOk = !r.operator || A.norm(r.operator) === A.norm(c.op);
+            if (n.length >= 2 && sameNum(n[0], c.a) && sameNum(n[1], c.b) && opOk) { B.calcDone = true; say('✍️ 세로식을 잘 썼어요! AI가 읽은 것과 같아요.', 'ok'); }
+            else { miss('세로식 옮겨 쓰기'); B.readFail++; say(!opOk ? `기호가 ${c.op} 맞나요? 문제의 계산을 다시 확인해 봐요.` : `AI가 읽은 두 수는 ${n.join(', ') || '없음'} 이에요. 문제의 수(${c.a}, ${c.b})를 자릿값에 맞게 위아래로 써 주세요.`, 'bad'); }
+          } else {
+            if (r.answer == null || r.answer === '') { say('답을 찾지 못했어요. 가로선 아래에 답을 크게 써 주세요.', 'bad'); }
+            else { const rr = P.checkFinal(B.p, { v: String(r.answer).replace(/[^0-9./-]/g, '') }); if (rr.ok) { B.finalDone = true; B.step = 6; B.view = 6; say(null); finish(); } else { B.wrong++; B.readFail++; say(`AI가 읽은 답은 ${r.answer} 이에요. ` + B.coach.wrongAnswer({ v: String(r.answer) }, '일의 자리부터 한 자리씩 다시 살펴볼까요?'), 'bad'); } }
+          }
+          if (B.readFail >= 2 && !B.calcDone && !B.finalDone) say((B.msg ? B.msg.text + ' ' : '') + '(계속 안 되면 [⌨️ 칸에 쓰기]로 바꿔도 돼요.)', 'bad');
+        } catch (e) { say(e.message, 'bad'); }
+        B.reading = false; draw();
+      }
+      function typedText() {
+        const out = []; if (B.placed.length) out.push(`붙인 그림카드 ${B.placed.length}/${B.p.cards.length}장`); if (B.kindPick) out.push('고른 분류: ' + S.KINDS[B.kindPick].label + (B.kindOk ? ' (맞음)' : ' (틀림)')); if (B.eqDone && B.p.eq) out.push('식: ' + B.p.eq.show); else if (B.tokens.length) out.push('만들고 있는 식: ' + B.tokens.join(' '));
+        const f = B.form; if (f && f.ins) ['A', 'B', 'R'].forEach((k) => { const t = (f.ins[k] || []).map((e) => e.value || ' ').join('').trim(); if (t) out.push((k === 'A' ? '위 수' : k === 'B' ? '아래 수' : '답') + ': ' + t); });
+        if (B.notes.length) out.push('계산 과정: ' + B.notes.join(' / '));
+        return out.join('\n');
+      }
+      const consent = () => MD.coach.consentBox() || document.createDocumentFragment();
       function ensureForm() {
         const k = formKind(); if (!k) return null;
         const mode = B.step >= 6 ? 'view' : B.step === 5 ? 5 : B.step === 4 ? 4 : B.step > 4 ? 'view' : null;
         if (mode == null) return null;
-        if (B.formMode !== mode) { B.form = k === 'col' ? C.colForm(B.p, mode) : C.unitsForm(B.p, mode); B.formMode = mode; }
+        if (B.formMode !== mode) { B.form = k === 'col' ? C.colForm(B.p, mode) : C.unitsForm(B.p, mode); B.formMode = mode; B.coach.watch(B.form, mode); }
         return B.form;
       }
 
@@ -116,7 +169,6 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
         box.append(h('div', { class: 'guide' }, h('span', { class: 'gnum' }, String(v)), h('span', { html: GUIDE[v - 1] })));
         if (v < B.step) { box.append(h('p', { class: 'muted' }, '✓ 이미 끝낸 단계예요. 위 칠판에서 결과를 확인해요.'), h('button', { class: 'btn y', onclick: () => { B.view = B.step; draw(); } }, '지금 단계로 ▶')); return box; }
         if (v === 1) step1(box); else if (v === 2) step2(box); else if (v === 3) step3(box); else if (v === 4) step4(box); else if (v === 5) step5(box); else step6(box);
-        if (B.msg) box.append(h('div', { class: 'msg ' + B.msg.kind, role: 'status' }, B.msg.text));
         if (v < 6) box.append(tools(box));
         return box;
       }
@@ -144,8 +196,8 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
         if (B.step !== 1 || B.placed.includes(c.id)) return;
         const p = B.p;
         if (c.id[0] === 'c') { B.placed.push(c.id); B.glow = null; say(null); if (B.placed.length === p.cards.length) { say('👏 좋아요! 문제에 나온 그림을 모두 붙였어요.', 'ok'); } draw(); return; }
-        B.wrong++;
         const same = p.cards.find((x) => x.label === c.label);
+        miss(same ? '문제의 수 확인' : '문제에 없는 그림');
         say(same ? '그림은 맞지만 수가 달라요! 문제에 나온 수와 비교해 보세요.' : '이 그림은 문제에 나오지 않았어요. 문제를 다시 읽어 봐요.', 'bad'); draw();
       }
 
@@ -166,9 +218,9 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
         if (B.kindOk) return;
         const p = B.p; B.kindPick = k;
         if (k === p.kind) { B.kindOk = true; say(null); draw(); return; }
-        B.wrong++;
+        miss(`‘${S.KINDS[k].label}’로 생각함`);
         const found = C.findKw(p.text, k);
-        say(found.length ? `‘${found[0]}’ 때문에 이 카드를 골랐나요? 문제의 마지막 질문까지 읽고 다시 생각해 봐요.` : '다시 한 번 질문을 읽어 볼까요? 구하려는 것이 무엇인지 찾아봐요.', 'bad'); draw();
+        say(found.length ? `‘${found[0]}’라는 말 때문에 이 카드를 골랐나요? 낱말만 보지 말고 마지막 질문까지 읽어 봐요.` : `이 카드는 ‘${S.KINDS[k].desc}’ 문제에 써요. 우리 문제도 그런 이야기인가요?`, 'bad'); draw();
       }
 
       /* 3단계: 식 세우기 */
@@ -177,7 +229,7 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
         if (!p.eq) { box.append(h('div', { class: 'msg ok' }, '이 문제는 식 대신 아래 단계별 계산으로 풀어요. 바로 다음으로 가요!'), nextBtn()); return; }
         if (!B.preDone) {
           box.append(h('p', { class: 'sub' }, '먼저 알아볼 것이 있어요.'));
-          if (!B.fills.pre) B.fills.pre = C.fillList(p.pre, { onDone: () => { B.preDone = true; say('좋아요! 이제 자석으로 식을 만들어요.', 'ok'); draw(); }, onWrong: () => { B.wrong++; } });
+          if (!B.fills.pre) B.fills.pre = C.fillList(p.pre, { onDone: () => { B.preDone = true; say('좋아요! 이제 자석으로 식을 만들어요.', 'ok'); draw(); }, onWrong: (i) => prepMiss(p.pre[i]) });
           box.append(B.fills.pre.el); return;
         }
         box.append(h('p', { class: 'sub' }, '숫자 자석과 기호 자석을 눌러 식을 만들어요.'));
@@ -192,9 +244,10 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
           h('button', { class: 'btn', onclick: checkEq }, '✔ 식 확인')));
         else box.append(h('div', { class: 'msg ok' }, '🎉 식이 맞아요! ' + p.eq.show + ' ='), nextBtn());
       }
+      function prepMiss(st) { miss('계산 과정'); B.coach.say('check', st && st.type === 'list' ? '빠뜨린 수가 없는지 1부터 차례로 찾아봐요. 쉼표로 나누어 써요.' : '물음을 천천히 다시 읽어 봐요. 바로 앞에서 구한 수를 써야 할 때도 있어요.'); }
       function checkEq() {
         const r = P.checkEq(B.p, B.tokens);
-        if (r.ok) { B.eqDone = true; say(null); } else { B.wrong++; say(r.msg, 'bad'); }
+        if (r.ok) { B.eqDone = true; say(null); } else { miss('식 세우기'); const t = B.tokens, w = p => p.join(' '); const swapped = t.length === 3 && /^[−÷]$/.test(t[1]) && w([t[2], t[1], t[0]]) === w(B.p.eq.tokens); say(swapped ? `${t[1] === '−' ? '빼는 수와 빼지는 수' : '나누는 수와 나누어지는 수'}의 자리가 바뀌었어요. 어떤 수가 먼저 와야 할까요?` : r.msg, 'bad'); }
         draw();
       }
 
@@ -203,11 +256,13 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
         const p = B.p, k = formKind();
         if (k) {
           box.append(h('p', { class: 'sub' }, k === 'col' ? '칠판의 칸에 두 수를 ' + (p.calc.a.includes('.') || p.calc.b.includes('.') ? '소수점과 자릿값을 맞추어 ' : '일의 자리부터 자릿값을 맞추어 ') + '써 넣어요.' : '단위끼리 맞추어 두 양을 써 넣어요.'));
+          if (canHand(4) && !B.calcDone) box.append(modeSwitch());
           if (B.calcDone) box.append(h('div', { class: 'msg ok' }, '✍️ 세로식을 잘 썼어요!'), nextBtn());
+          else if (handActive()) box.append(h('p', { class: 'sub' }, '화이트보드에 두 수를 위아래로 자릿값에 맞춰 쓰고, 가로선을 그어 보세요.'), consent(), h('button', { class: 'btn', disabled: B.reading || null, onclick: () => readHand(4) }, '🔍 AI가 읽고 확인'));
           else box.append(h('button', { class: 'btn', onclick: check4 }, '✔ 확인'));
         } else {
           box.append(h('p', { class: 'sub' }, '계산 과정을 차례로 풀어 봐요.'));
-          if (!B.fills.prep) B.fills.prep = C.fillList(p.prep || [], { onStep: (i) => { const s = p.prep[i], a = Array.isArray(s.ans) ? s.ans.join(', ') : String(s.ans), fr = /^(\d+)\/\d+$/.exec(a); B.notes.push(String(s.q).replace(/□(?!.*□)/, fr && /□\s*\/\s*\d+/.test(s.q) ? fr[1] : a)); draw(); }, onDone: () => { B.calcDone = true; say('계산 준비 끝!', 'ok'); draw(); }, onWrong: () => { B.wrong++; } });
+          if (!B.fills.prep) B.fills.prep = C.fillList(p.prep || [], { onStep: (i) => { const s = p.prep[i], a = Array.isArray(s.ans) ? s.ans.join(', ') : String(s.ans), fr = /^(\d+)\/\d+$/.exec(a); B.notes.push(String(s.q).replace(/□(?!.*□)/, fr && /□\s*\/\s*\d+/.test(s.q) ? fr[1] : a)); draw(); }, onDone: () => { B.calcDone = true; say('계산 준비 끝!', 'ok'); draw(); }, onWrong: (i) => prepMiss(p.prep[i]) });
           if (!(p.prep || []).length) { B.calcDone = true; }
           if (p.prep && p.prep.length) box.append(B.fills.prep.el);
           if (B.calcDone) box.append(h('div', { class: 'msg ok' }, '👍 준비한 과정을 잘 풀었어요!'), nextBtn());
@@ -215,7 +270,7 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
       }
       function check4() {
         const f = ensureForm(); if (!f) return;
-        if (f.ok4()) { B.calcDone = true; say(null); } else { B.wrong++; say('빨간 칸을 확인해요. 자릿값(일의 자리, 소수점)에 맞게 써야 해요.', 'bad'); }
+        if (f.ok4()) { B.calcDone = true; say(null); } else { miss('세로식 자리 맞춤'); say('빨간 칸을 확인해요. 자릿값(일의 자리, 소수점)에 맞게 써야 해요.', 'bad'); }
         draw();
       }
 
@@ -223,7 +278,10 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
       function step5(box) {
         const p = B.p, k = formKind();
         if (B.finalDone) { box.append(h('div', { class: 'msg ok' }, '🎊 정답이에요!'), nextBtn()); return; }
-        if (k) {
+        if (canHand(5)) box.append(modeSwitch());
+        if (handActive()) {
+          box.append(h('p', { class: 'sub' }, '일의 자리부터 계산해서 가로선 아래에 답을 크게 써요. 받아올림·받아내림은 작게 메모해도 좋아요.'), consent(), h('button', { class: 'btn', disabled: B.reading || null, onclick: () => readHand(5) }, '🔍 AI가 답을 읽고 확인'));
+        } else if (k) {
           box.append(h('p', { class: 'sub' }, k === 'col' ? '일의 자리부터 계산해서 아래 칸에 답을 써요. 받아올림·받아내림은 위 작은 칸에 메모해도 좋아요.' : '작은 단위부터 계산해요. 60(또는 100, 1000)이 넘으면 받아올림!'));
           box.append(h('button', { class: 'btn', onclick: check5 }, '✔ 답 확인'));
         } else {
@@ -231,11 +289,11 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
         }
       }
       function check5() {
-        const p = B.p, k = formKind(); let r;
-        if (k === 'col') { const f = ensureForm(), s = f.readRes().trim(); r = s ? P.checkFinal(p, { v: s }) : { ok: false, msg: '답을 써 넣어요.' }; }
-        else if (k === 'units') { const f = ensureForm(); r = P.checkFinal(p, { parts: f.readParts() }); }
-        else r = P.checkFinal(p, B.fin.read());
-        if (r.ok) { B.finalDone = true; B.step = 6; B.view = 6; say(null); finish(); } else { B.wrong++; say(r.msg, 'bad'); }
+        const p = B.p, k = formKind(); let r, inp;
+        if (k === 'col') { const f = ensureForm(), s = f.readRes().trim(); inp = { v: s }; r = s ? P.checkFinal(p, inp) : { ok: false, msg: '답을 써 넣어요.' }; }
+        else if (k === 'units') { const f = ensureForm(); inp = { parts: f.readParts() }; r = P.checkFinal(p, inp); }
+        else { inp = B.fin.read(); r = P.checkFinal(p, inp); }
+        if (r.ok) { B.finalDone = true; B.step = 6; B.view = 6; say(null); finish(); } else { B.wrong++; say(B.coach.wrongAnswer(inp, r.msg), 'bad'); }
         draw();
       }
 
@@ -255,7 +313,7 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
       }
       function step6(box) {
         const p = B.p, stars = B.stars == null ? 0 : B.stars;
-        box.append(h('div', { class: 'good' }, h('img', { src: 'assets/photos/mascot.jpg', alt: '수학박사 칭찬' }), h('div', null,
+        box.append(h('div', { class: 'good' }, h('img', { src: 'assets/3d/doctor_cheer.webp', alt: '수학박사 칭찬' }), h('div', null,
           h('div', { class: 'stars', 'aria-label': `별 ${stars}개` }, '⭐'.repeat(stars) + '☆'.repeat(3 - stars)),
           h('p', { class: 'sentence' }, p.sentenceDone), p.explain ? h('p', { class: 'muted' }, '💡 ' + p.explain) : null,
           checkBack(p) ? h('p', { class: 'chk' }, '🔁 거꾸로 확인: ', h('b', null, checkBack(p))) : null,
@@ -277,6 +335,7 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
       }
       function demo() {
         const p = B.p, v = B.view;
+        if (B.hand) { B.hand = false; B.readRes = null; } // 시범은 칸 입력으로 보여 줘요
         if (v === 1) { if (B.demoBusy) return; B.demoBusy = true; const miss = p.cards.filter((c) => !B.placed.includes(c.id)); later(() => { B.demoBusy = false; }, T() * (miss.length + 1)); miss.forEach((c, i) => later(() => { if (!B.placed.includes(c.id)) B.placed.push(c.id); say('이 그림카드는 문제에 나온 수예요: ' + c.value + c.unit, 'ok'); if (B.placed.length === p.cards.length) say('시범: 문제에 나온 그림카드를 모두 붙였어요!', 'ok'); draw(); }, T() * (i + 1))); if (!miss.length) say(null); }
         else if (v === 2) { B.kindPick = p.kind; B.kindOk = true; say('시범: ' + S.KINDS[p.kind].desc, 'ok'); draw(); }
         else if (v === 3) {
@@ -295,7 +354,7 @@ const STEPS = ['그림 붙이기', '분류하기', '식 세우기', '세로식 �
 
       /* 시작 */
       drawToolbar(); newProblem();
-      return () => timers.forEach(clearTimeout);
+      return () => { timers.forEach(clearTimeout); if (B) { if (B.coach) B.coach.destroy(); if (B.wb) B.wb.destroy(); } };
     },
   };
 })();

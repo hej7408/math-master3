@@ -281,7 +281,7 @@
           h('p', { class: 'muted' }, M.desc), h('div', { class: 'row', style: { marginBottom: '10px' } }, h('span', { class: 'muted' }, '관련 성취기준:'), (MD.LAB_STD[m] || []).map((c) => h('span', { class: 'pill', title: MD.std.byCode[c] ? MD.std.byCode[c].text : '' }, c))), box);
         MODS[m](box); return;
       }
-      root.append(h('h1', null, '🧪 조작 놀이터'), h('p', { class: 'muted' }, '연산판과 조작판의 원리를 2022 개정 교육과정의 모든 영역으로 넓힌 11가지 가상 교구예요. 직접 만지며 개념을 확인해 보세요.'),
+      root.append(MD.ui.head('lab', '조작 놀이터'), h('p', { class: 'muted' }, '연산판과 조작판의 원리를 2022 개정 교육과정의 모든 영역으로 넓힌 11가지 가상 교구예요. 직접 만지며 개념을 확인해 보세요.'),
         h('div', { class: 'tools' }, Object.entries(META).map(([k, M]) => h('a', { class: 'card tool labtool', href: '#/lab?m=' + k }, h('div', { class: 'tx' }, h('div', { class: 'big' }, M.icon), h('h3', null, M.title), h('p', { class: 'muted', style: { margin: 0, fontSize: '.9rem' } }, M.desc), h('div', { class: 'meta' }, h('span', { class: 'pill' }, M.grade), (MD.LAB_STD[k] || []).slice(0, 3).map((c) => h('span', { class: 'pill', style: { background: '#fff4c2', color: '#8a6d00' } }, c))))))));
     },
   };

@@ -77,7 +77,7 @@
           card.append(h('p', { class: 'ptext' }, it.type === 'concept' ? it.q : it.type === 'story' ? it.p.text : `「${it.eq}」에 알맞은 이야기는 어느 것일까요?`), it.type === 'story' ? h('p', { class: 'sub' }, '이 문제를 풀기 위한 알맞은 식은?') : null,
             h('div', { class: 'opts' }, it.opts.map((o) => h('button', { class: 'opt', onclick: () => nextBtn(o.ok) }, o.t))), h('button', { class: 'btn w sm', onclick: () => nextBtn(false), style: { justifySelf: 'start' } }, '모르겠어요'));
         }
-        wrap.replaceChildren(h('h1', null, '🩺 수준 진단'), card);
+        wrap.replaceChildren(MD.ui.head('diagnose', '수준 진단'), card);
       }
       function finish() {
         const calc = items.filter((i) => i.type === 'calc'), con = items.filter((i) => i.type === 'concept'), rest = items.filter((i) => i.type === 'story' || i.type === 'create');
@@ -89,7 +89,7 @@
       }
       function result() {
         const L = LEVEL[score.lv];
-        wrap.replaceChildren(h('h1', null, '🩺 진단 결과'), h('div', { class: 'card' }, h('div', { class: 'row', style: { gap: '18px', flexWrap: 'nowrap' } }, h('div', { class: 'lvl', style: { background: L.c } }, score.lv), h('div', null, h('h2', { style: { marginBottom: '.2em' } }, `${score.lv}단계`), h('p', null, L.t))),
+        wrap.replaceChildren(MD.ui.head('diagnose', '진단 결과'), h('div', { class: 'card' }, h('div', { class: 'row', style: { gap: '18px', flexWrap: 'nowrap' } }, h('div', { class: 'lvl', style: { background: L.c } }, score.lv), h('div', null, h('h2', { style: { marginBottom: '.2em' } }, `${score.lv}단계`), h('p', null, L.t))),
           h('div', { class: 'bars2', style: { marginTop: '12px' } }, [['계산', score.cs, score.calcN, '#1c7ed6'], ['원리 이해', score.ks, score.conN, '#f76707'], ['식·이야기', score.rs, score.restN, '#2f9e44']].map(([t, a, b, c]) => h('div', { class: 'b2' }, h('span', null, t), h('div', { class: 'tr' }, h('i', { style: { width: (b ? (a / b) * 100 : 0) + '%', background: c } })), h('b', null, `${a}/${b}`))))),
           h('h2', null, '이렇게 해 보세요'), h('div', { class: 'tools' }, L.rec.map(([e, t, href, d]) => h('a', { class: 'card tool', href }, h('div', { class: 'tx' }, h('h3', null, e + ' ' + t), h('p', { class: 'muted', style: { margin: 0 } }, d))))),
           h('p', { class: 'muted', style: { fontSize: '.85rem' } }, '※ 이 진단은 짧은 안내용 검사예요. 정확한 진단은 선생님의 관찰·면담·지필평가와 함께 판단하세요. (A~D 단계 기준: 2019 보고서 ‘수학학습 부진아 적용 방안’)'),
@@ -99,7 +99,7 @@
       /* 첫 화면 */
       function intro() {
         const d = U.store.load().diag;
-        wrap.replaceChildren(h('h1', null, '🩺 수준 진단 (A~D 단계)'), h('div', { class: 'card' }, h('p', { class: 'lead' }, '보고서의 학습부진 지도 방안에 나오는 4단계(A~D)를 짧은 문항으로 확인해요. 계산하기 4문항 · 원리 이해 2문항 · 식 만들기와 이야기 고르기 1~2문항으로 약 3분이 걸려요.'),
+        wrap.replaceChildren(MD.ui.head('diagnose', '수준 진단 (A~D 단계)'), h('div', { class: 'card' }, h('p', { class: 'lead' }, '보고서의 학습부진 지도 방안에 나오는 4단계(A~D)를 짧은 문항으로 확인해요. 계산하기 4문항 · 원리 이해 2문항 · 식 만들기와 이야기 고르기 1~2문항으로 약 3분이 걸려요.'),
           h('div', { class: 'row' }, h('b', null, '학년'), MD.ui.gradeChips(grade, (g) => { grade = g; MD.state.grade = g; MD.saveState(); intro(); })),
           d ? h('p', { class: 'muted' }, `지난 진단: ${d.grade}학년 ${d.lv}단계 (${new Date(d.t).toLocaleDateString('ko-KR')})`) : null, h('button', { class: 'btn y', style: { marginTop: '10px', fontSize: '1.15rem' }, onclick: start }, '시작하기 ▶')),
           h('div', { class: 'card', style: { marginTop: '14px' } }, h('h3', null, '단계 설명'), h('table', { class: 'map' }, h('thead', null, h('tr', null, [h('th', null, '단계'), h('th', null, '성취수준')])), h('tbody', null, Object.entries(LEVEL).map(([k, v]) => h('tr', null, h('td', null, h('b', { style: { color: v.c, fontSize: '1.4rem' } }, k)), h('td', null, v.t)))))));

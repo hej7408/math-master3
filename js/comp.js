@@ -82,9 +82,9 @@ window.MD = window.MD || {};
     const place = (s) => { const x = sp(s), arr = Array(cols).fill(''); for (let k = 0; k < x.i.length; k++) arr[I - x.i.length + k] = x.i[k]; if (D) { if (x.dot) arr[I] = '.'; for (let k = 0; k < x.d.length; k++) arr[I + 1 + k] = x.d[k]; } return arr; };
     return { I, D, cols, A: place(a), B: place(b), R: place(res), decStart: D ? I : -1 };
   };
-  function wire(inputs) {
+  function wire(inputs, back) {
     inputs.forEach((e, i) => {
-      e.addEventListener('input', () => { e.value = e.value.replace(/[^0-9.]/g, '').slice(-1); e.classList.remove('wrong'); if (e.value && inputs[i + 1]) inputs[i + 1].focus(); });
+      e.addEventListener('input', () => { e.value = e.value.replace(/[^0-9.]/g, '').slice(-1); e.classList.remove('wrong'); if (!e.value) return; if (inputs[i + 1] && (!back || !inputs[i + 1].value)) inputs[i + 1].focus(); else if (back && inputs[i - 1] && !inputs[i - 1].value) inputs[i - 1].focus(); }); // 답 줄은 일의 자리부터 써도 왼쪽으로 이어져요
       e.addEventListener('keydown', (ev) => {
         if (ev.key === 'Backspace' && !e.value && inputs[i - 1]) { inputs[i - 1].focus(); inputs[i - 1].value = ''; ev.preventDefault(); }
         if (ev.key === 'ArrowLeft' && inputs[i - 1]) inputs[i - 1].focus();
@@ -104,7 +104,7 @@ window.MD = window.MD || {};
         if (editable) { const e = h('input', { class: 'vc' + (v === '.' ? ' dotc' : ''), inputmode: 'decimal', maxlength: 1, 'aria-label': `${key === 'R' ? '답' : key === 'A' ? '위' : '아래'} ${i + 1}번째 칸` }); ins[key].push(e); row.append(e); }
         else row.append(h('span', { class: 'vc st' + (v === '.' ? ' dotc' : '') }, v));
       });
-      if (editable) wire(ins[key]);
+      if (editable) wire(ins[key], key === 'R');
       return row;
     };
     if (mode === 5 || mode === 'view') {
@@ -174,7 +174,7 @@ window.MD = window.MD || {};
           if (done === steps.length) opts.onDone && opts.onDone(); else unlock(i + 1);
         } else {
           tries[i]++; msg.textContent = input.value.trim() ? '다시 생각해 볼까요?' : '답을 써 보세요.'; msg.className = 'fmsg bad'; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
-          opts.onWrong && opts.onWrong(); if (tries[i] >= 2) show.classList.remove('hidden');
+          opts.onWrong && opts.onWrong(i); if (tries[i] >= 2) show.classList.remove('hidden');
         }
       };
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') check(); });
@@ -201,7 +201,7 @@ window.MD = window.MD || {};
       [q, r].forEach((x) => x.addEventListener('keydown', (e) => e.key === 'Enter' && opts.onSubmit()));
     } else {
       const ins = f.units.map((u) => { const i = h('input', { type: 'text', inputmode: 'numeric', class: 'fin sm', 'aria-label': u }); i.addEventListener('keydown', (e) => e.key === 'Enter' && opts.onSubmit()); return [i, u]; });
-      el.append(h('span', { class: 'ans-l' }, '답:'), ins.map(([i, u]) => [i, lbl(u)])); read = () => ({ parts: ins.map(([i]) => i.value) }); el.fill = () => ins.forEach(([i], k) => (i.value = f.ans[k]));
+      el.append(h('span', { class: 'ans-l' }, '답:'), ...ins.flatMap(([i, u]) => [i, lbl(u)])); read = () => ({ parts: ins.map(([i]) => i.value) }); el.fill = () => ins.forEach(([i], k) => (i.value = f.ans[k]));
     }
     el.read = read; return el;
   };

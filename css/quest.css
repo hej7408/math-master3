@@ -9,7 +9,7 @@
 .av-hat { font-size: 2.2rem; top: 6%; } .av.big .av-hat { font-size: 3.1rem; top: 5%; } .av-tool { font-size: 2rem; right: 8%; bottom: 28%; transform: rotate(18deg); } .av.big .av-tool { font-size: 2.8rem; }
 .av-pet { font-size: 2rem; left: 8%; bottom: 6%; } .av.big .av-pet { font-size: 2.9rem; animation: bob 1.4s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-6px); } }
-.xp { margin-top: 10px; } .xpb { height: 16px; border-radius: 10px; background: #eadfc6; overflow: hidden; border: 2px solid #d6c9ae; } .xpb i { display: block; height: 100%; background: linear-gradient(90deg, #ffd43b, #ff922b); transition: width .5s; } .xp small { font-weight: 700; color: var(--muted); }
+.xp { margin-top: 10px; } .xpb { height: 16px; border-radius: 10px; background: #dbe5f1; overflow: hidden; border: 2px solid #c5d3e6; } .xpb i { display: block; height: 100%; background: linear-gradient(90deg, #ffd43b, #ff922b); transition: width .5s; } .xp small { font-weight: 700; color: var(--muted); }
 .missions { display: grid; gap: 8px; } .mis { display: flex; gap: 10px; align-items: center; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 8px 12px; } .mis.done { border-color: var(--green); background: var(--green-l); }
 .islands { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
 .island { border-width: 3px; background: linear-gradient(#f4fbff, #fff); }
@@ -18,7 +18,7 @@
 .node:hover:not([disabled]) { transform: scale(1.1) rotate(-3deg); } .node .ne { font-size: 1.7rem; line-height: 1; } .node small { font-size: .62rem; font-family: var(--font); font-weight: 800; color: var(--muted); }
 .node.clr { background: var(--yellow-l); } .node.lock { opacity: .45; filter: grayscale(1); } .node.boss { width: 90px; height: 90px; border-color: var(--red); } .node.boss .ne { font-size: 2.4rem; }
 .node:not(.lock):not(.clr) { animation: pulse 1.6s infinite; } @keyframes pulse { 50% { box-shadow: 0 5px 0 rgba(0, 0, 0, .18), 0 0 0 8px color-mix(in srgb, var(--c) 30%, transparent); } }
-.qtop { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 14px; font-family: var(--font-h); }
+.qtop { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 14px; }
 .qtop .pill { background: #fff; } .hearts { font-size: 1.2rem; letter-spacing: 2px; } .timer { font-size: 1.3rem; color: var(--yellow); margin-left: auto; } .timer.low { color: #ff6b6b; animation: shake .4s infinite; }
 .combo { background: linear-gradient(90deg, #ff922b, #e03131); padding: 2px 12px; border-radius: 999px; animation: bounce .8s infinite; }
 .qcard { display: grid; gap: 10px; border-width: 3px; border-color: var(--sky); }
@@ -30,3 +30,12 @@
 @keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(540deg); opacity: .8; } }
 @media (max-width: 760px) { .qhome { grid-template-columns: 1fr; } .av.big { width: 170px; height: 170px; } .av.big .av-body { font-size: 4.8rem; } }
 @media (prefers-reduced-motion: reduce) { .av *, .node, .combo, .result .big, .confetti i { animation: none !important; } }
+
+/* 3D 캐릭터·보스전 */
+.av img.av-body { height: 82%; width: auto; } .av.big img.av-body { height: 84%; } .av .av-hat { top: 0 !important; } .node .ne img { width: 64px; height: 56px; object-fit: contain; } .node { border-width: 3px; box-shadow: var(--shadow); } .island { border-width: 1px; background: #fff; }
+.arena { position: relative; display: flex; justify-content: space-between; align-items: flex-end; height: 230px; padding: 14px 8%; border-radius: 24px; overflow: hidden; background: linear-gradient(#ffd9c7 0 66%, #c98763 66%); } .arena.d-rel { background: linear-gradient(#d9d0ff 0 66%, #8b76d6 66%); } .arena.d-geo { background: linear-gradient(#d6e6f7 0 66%, #8aa3bd 66%); } .arena.d-data { background: linear-gradient(#cff3df 0 66%, #67b48c 66%); }
+.fighter { display: grid; justify-items: center; gap: 6px; } .fighter.me img { height: 170px; } .fighter.foe img { height: 160px; width: auto; animation: bob 2s infinite; } .hpb { width: 160px; height: 14px; border-radius: 8px; background: #fff; overflow: hidden; padding: 2px; } .hpb i { display: block; height: 100%; border-radius: 6px; background: var(--red); transition: width .4s; }
+.arena.hit .foe img { animation: hitfx .45s; } .arena.hurt .me img { animation: hitfx .45s; } @keyframes hitfx { 25% { transform: translateX(14px) rotate(6deg); filter: brightness(1.7); } 60% { transform: translateX(-10px); } } .dmg { position: absolute; right: 22%; top: 20%; font-family: var(--font-h); font-size: 2.6rem; color: var(--red); animation: rise 1s forwards; } @keyframes rise { to { transform: translateY(-40px); opacity: 0; } }
+@media (max-width: 560px) { .arena { height: 170px; } .fighter.me img { height: 120px; } .fighter.foe img { height: 108px; } .hpb { width: 110px; } }
+.av.big img.av-body { height: 92%; } .av { overflow: hidden; }
+.arena { margin: 12px 0; }
