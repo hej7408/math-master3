@@ -10,6 +10,7 @@ window.MD = window.MD || {};
   MD.saveState = () => { try { localStorage.setItem(SKEY, JSON.stringify(st)); } catch (e) {} };
 
   MD.pages = {};
+  const ICON = (p) => `assets/3d/${{ join: 'doctor_wave', klass: 'doctor_point' }[p] || 'ic_' + p}.webp`;
   const NAV = [
     ['배우기', [['board', '연산판', '서술형 문제를 6단계로'], ['place', '조작판', '받아올림·받아내림'], ['code', '블록코딩', '블록으로 풀이 만들기'], ['coach', 'AI 풀이 코치', '필기하고 말로 설명'], ['join', '우리 반 들어가기', '학급 코드로 기록 저장'], ['lab', '조작 놀이터', '분수·시계·그래프 11가지']]],
     ['놀이', [['quest', '수학박사 모험', '레벨·보스전·꾸미기'], ['arcade', '미니게임 오락실', '1분 게임 5가지'], ['marble', '수학 마블', '땅 사고 건물 올리기'], ['game', '보드게임', '둘이서 주사위 대결']]],
@@ -60,7 +61,7 @@ window.MD = window.MD || {};
   }
   MD.start = function () {
     const nav = document.getElementById('nav');
-    nav.append(h('a', { class: 'nhome', href: '#/home', 'data-p': 'home' }, '홈'), ...NAV.map(([t, items]) => h('details', { class: 'ng' }, h('summary', null, t), h('div', { class: 'npop' }, items.map(([p, n, d]) => h('a', { href: '#/' + p, 'data-p': p }, h('img', { src: `assets/3d/ic_${p}.webp`, alt: '' }), h('span', null, h('b', null, n), h('small', null, d))))))));
+    nav.append(h('a', { class: 'nhome', href: '#/home', 'data-p': 'home' }, '홈'), ...NAV.map(([t, items]) => h('details', { class: 'ng' }, h('summary', null, t), h('div', { class: 'npop' }, items.map(([p, n, d]) => h('a', { href: '#/' + p, 'data-p': p }, h('img', { src: ICON(p), alt: '' }), h('span', null, h('b', null, n), h('small', null, d))))))));
     nav.querySelectorAll('.ng').forEach((g) => g.addEventListener('toggle', () => { if (g.open) nav.querySelectorAll('.ng').forEach((o) => { if (o !== g) o.open = false; }); }));
     document.addEventListener('click', (e) => { if (!e.target.closest('#nav .ng summary')) nav.querySelectorAll('.ng').forEach((g) => (g.open = false)); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') nav.querySelectorAll('.ng').forEach((g) => (g.open = false)); });
@@ -100,7 +101,9 @@ window.MD = window.MD || {};
         h('p', null, '그림을 붙이고, 식을 세우고, 말로 설명하며 풀어 가는 초등 1~6학년 수학 교구 ‘수학박사 master 3.0’이에요.'));
       const pick = h('div', { class: 'pick' });
       const redraw = () => {
+        const me = MD.cloud && MD.cloud.me();
         pick.replaceChildren(
+          MD.cloud && MD.cloud.on() ? h('a', { class: 'btn w cl-home', href: '#/join' }, me ? `🏫 ${me.class} ${me.no}번으로 들어왔어요` : '🏫 우리 반 들어가기') : '',
           h('h3', null, '몇 학년인가요?'), MD.ui.gradeChips(st.grade, (g) => { st.grade = g; MD.saveState(); redraw(); }),
           h('h3', { style: { marginTop: '12px' } }, '무엇을 풀까요?'), MD.ui.domainChips(st.domain, (d) => { st.domain = d; MD.saveState(); redraw(); }, true),
           h('div', { class: 'row', style: { marginTop: '14px' } },
@@ -118,10 +121,11 @@ window.MD = window.MD || {};
       /* 교구 소개 */
       const INFO = {
         board: '문제를 읽고 그림카드 → 분류카드 → 식 → 세로식 → 답 순서로 풀어요. 세로식은 손글씨로도 쓸 수 있어요.', place: '숫자카드를 넘기고 ①·⑩ 스티커를 붙이며 자릿값을 눈으로 확인해요.', code: '엔트리·스크래치처럼 블록을 끼워 풀이를 만들고, 다른 수로도 되는지 시험해요.', coach: '손으로 풀고 말로 설명하면 푸는 동안 바로 살펴봐 줘요. 풀이를 다시 재생할 수도 있어요.', lab: '분수판, 시계, 각도기, 넓이판, 그래프 등 11가지 조작 교구예요.',
+        join: '학급 코드와 번호로 들어오면 푼 기록이 선생님께 전해져요.', klass: '번호별 학습량, 정답률, 자주 하는 실수를 표로 봐요.',
         quest: '스테이지와 보스를 깨며 레벨을 올리고 캐릭터를 꾸며요.', arcade: '키워드 탐정, 받아올림 공장, 분수 피자 가게, 수직선 양궁, 별똥별 계산.', marble: '문제를 풀어 땅을 사고 건물을 올려요. 2~4명이 함께해요.', game: '주사위를 굴려 문제 칸에 도전하는 2인 대결이에요.',
         sheet: '연산판 6단계 칸이 있는 활동지를 정답지와 함께 인쇄해요.', std: '2022 개정 초등 수학 성취기준과 문제 연결 현황이에요.', diagnose: '짧은 진단으로 A~D 단계를 확인하고 교구를 추천받아요.', about: '2019년 원작 교구와 3.0에서 달라진 점이에요.',
       };
-      NAV.forEach(([t, items], i) => root.append(h('section', { class: 'sec' }, h('h2', null, ['배우기', '놀면서 익히기', '선생님을 위한 도구'][i]), h('div', { class: 'tools t' + i }, items.map(([p, n]) => h('a', { class: 'card tool', href: '#/' + p }, h('img', { src: `assets/3d/ic_${p}.webp`, alt: '', loading: 'lazy' }), h('div', { class: 'tx' }, h('h3', null, n), h('p', null, INFO[p]))))))));
+      NAV.forEach(([t, items], i) => root.append(h('section', { class: 'sec' }, h('h2', null, ['배우기', '놀면서 익히기', '선생님을 위한 도구'][i]), h('div', { class: 'tools t' + i }, items.map(([p, n]) => h('a', { class: 'card tool', href: '#/' + p }, h('img', { src: ICON(p), alt: '', loading: 'lazy' }), h('div', { class: 'tx' }, h('h3', null, n), h('p', null, INFO[p]))))))));
 
       /* MASTER KEY */
       root.append(h('section', { class: 'sec' }, h('h2', null, '서술형 문제를 푸는 MASTER KEY'),
